@@ -11,14 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - name: Check audio decoder
         run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg)
-      - name: Install the public media reader
-        run: |
-          python3 -m venv "$RUNNER_TEMP/tingpai-env"
-          "$RUNNER_TEMP/tingpai-env/bin/pip" install -q yt-dlp
-          echo "$RUNNER_TEMP/tingpai-env/bin" >> "$GITHUB_PATH"
-      - run: yt-dlp --version && node scripts/scan.mjs
+      - run: node scripts/scan.mjs

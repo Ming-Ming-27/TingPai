@@ -20,5 +20,5 @@ for(const {page} of catalog.parts){
     const x=await getSong(page,process.argv[2]);
     const notes=cues(x);
     console.log('scorepoints '+page+' '+JSON.stringify(notes));
-  }catch(e){console.error('Unavailable P'+page+': '+e.message.slice(0,100));process.exitCode=1}
+  }catch(e){console.error('Unavailable P'+page+': '+e.message.slice(0,100));process.exitCode=1;if(page===1)break}
 }
