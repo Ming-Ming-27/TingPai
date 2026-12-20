@@ -6,6 +6,12 @@
 
 [打开听拍](https://ming-ming-27.github.io/TingPai/) · [打开参考回放 P1](https://www.bilibili.com/video/BV1rrCezsEw1/?p=1) · [开发记录与验证范围](docs/DEVELOPMENT.md)
 
+## 八曲困难版 · 本地开发分支
+
+[导入说明与分集目录](IMPORT.md) · [曲库实验页源码](studio.html)
+
+Windows 可在解压后双击 `TingPai.cmd`，用 yt-dlp 分集下载，或直接打开 `studio.html` 听取浏览器回放标签页。P2–P8 已列出分集，仍需原声提取和真实回放核对。
+
 ## v13 验证案例
 
 目前我们只在《星空漫游指北》困难模式的参考回放第 1 集上做了验证，使用原速（110 BPM）和 A、W、D 三键。其他曲目和难度尚未验证。

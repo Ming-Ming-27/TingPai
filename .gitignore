@@ -1,0 +1,9 @@
+recordings/
+*.m4a
+*.mp4
+*.wav
+*.webm
+*.part
+*.exe
+__pycache__/
+TingPai-drafts.json

@@ -1,19 +1,23 @@
-name: Measure reference replays
+name: Check local replay import
 on:
   push:
     branches: ['feature/replay-catalog']
-    paths: ['scripts/scan.mjs', '.github/workflows/replay-scan.yml']
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
-  measure:
+  local:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 4
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Check audio decoder
-        run: command -v ffmpeg || (sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends ffmpeg)
-      - run: node scripts/scan.mjs
+      - run: node tests/check-v13.mjs
+      - run: node tests/check-studio.mjs
+      - run: node tests/check-ui.mjs
+      - name: Verify the download plan without accessing media
+        run: |
+          python3 scripts/fetch.py --dry-run
+          python3 scripts/fetch.py --video --dry-run --pages 2 8
+          node --check scripts/scan.mjs

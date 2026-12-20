@@ -1,0 +1,1069 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; media-src blob:; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>听拍 · 困难曲库实验室</title>
+<meta name="description" content="听拍是面向《星布谷地》「节奏舞台」的回放跟练工具，计划逐步覆盖所有曲目和难度。v13 目前仅在《星空漫游指北》困难模式的参考回放上做了验证。">
+<style>
+:root{color-scheme:dark;--txt:#eff7fa;--quiet:#9bacbd;--accent:#7ce6c0;--gold:#ffd58a;font-family:Inter,"Segoe UI","Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+*{box-sizing:border-box}
+body{margin:0;background:#0c1017;color:var(--txt);min-height:100vh;display:grid;place-items:center;padding:30px 20px;background-image:radial-gradient(ellipse at 52% 0,#162933 0,transparent 58%)}
+main{width:min(690px,100%)}header,.line,footer,.top,.actions,.support,.clock{display:flex;align-items:center;justify-content:space-between;gap:12px}
+header{margin-bottom:23px}.wordmark{font-size:21px;font-weight:700;letter-spacing:.04em;display:flex;align-items:center;gap:11px}
+.wave{display:flex;align-items:center;gap:3px;height:28px}.wave i{width:4px;height:11px;border-radius:5px;background:var(--accent)}.wave i:nth-child(2){height:23px}.wave i:nth-child(3){height:16px}.wave i:nth-child(4){height:7px}
+button,a{font:inherit;color:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 17px;font-weight:600;outline-offset:4px}button:disabled{opacity:.55;cursor:default}button:hover{filter:brightness(1.11)}button:focus-visible,a:focus-visible{outline:2px solid var(--gold)}
+.float{font-size:14px;background:#192530;color:#c1d1db;display:inline-flex;gap:9px;align-items:center;border:1px solid #30434f}.float svg{width:19px;height:17px}
+.scope{margin:0 3px 17px;color:#b6c8d9;font-size:14px;line-height:1.65;text-wrap:pretty}.scope strong{color:var(--txt);font-weight:600}
+.case{display:block;font-size:13px;color:#a8bbcd;margin-bottom:4px;font-weight:500}
+.shell{background:#121b26;border:1px solid #2a3946;border-radius:24px;box-shadow:0 25px 72px #0003;overflow:hidden}
+.line{padding:19px 25px;background:#182330;border-bottom:1px solid #273746}.title{font-size:16px;font-weight:600}.title span{font-size:12px;margin-left:10px;color:var(--gold);border:1px solid #6c5737;padding:3px 7px;border-radius:6px;font-weight:500}
+.clock{gap:8px;color:var(--quiet);font-size:13px}.clock b{font-size:18px;color:#dde9ef;font-weight:500}
+.stage{padding:25px 27px 24px;--color:var(--accent);container-type:inline-size;position:relative}
+.stage[data-mode=ready]{--color:var(--gold)}.stage[data-mode=beat],.stage[data-mode=listen]{--color:#9ec7ec}
+.top{font-size:15px}.state{display:flex;align-items:center;gap:10px;font-weight:600;color:var(--color)}
+.lamp{display:inline-block;height:8px;width:8px;border-radius:50%;background:currentColor;box-shadow:0 0 12px currentColor;opacity:.73}
+.caption{font-size:13px;color:var(--quiet);text-align:right}
+.arr{height:146px;display:flex;gap:3.4%;align-items:center;justify-content:center}
+.glyph{height:105px;max-width:21%;aspect-ratio:1;border:1px solid #344657;display:grid;place-content:center;justify-items:center;border-radius:20px;line-height:1;color:#ecf6fc;background:#1d2a39}
+.glyph svg{height:48px;width:48px}.glyph b{font-size:17px;font-weight:600;margin-top:5px}.glyph.blank{color:#8aa1b6;font-size:26px;background:transparent;border-style:dashed}
+.glyph.lit{background:var(--color);color:#0a222a;box-shadow:0 0 24px color-mix(in srgb,var(--color) 18%,transparent)}
+.stage[data-mode=ready] .glyph{color:#9caec1;background:#17232f}
+.seq{position:relative;height:44px;display:flex;align-items:center;justify-content:center;margin-bottom:10px}
+.seq .text{font-size:14px;color:#a8bacb;letter-spacing:.06em}
+.note{position:absolute;left:var(--pos);transform:translateX(-50%);display:grid;place-items:center;
+ height:100%;width:min(7.8%,48px);min-width:0;border:1px solid #405165;border-radius:10px;background:#1d2a39;
+ color:#eef5fd;font:700 clamp(16px,5.4cqw,26px)/1 "Segoe UI",sans-serif}
+.note.unknown{color:#aab6c4;border-style:dashed;background:transparent}
+.note.upcoming{border-color:#c5d5e4}
+.stage[data-mode=ready] .note{color:var(--gold);background:#302b23;border-color:#80653e}
+.stage[data-mode=ready] .note.upcoming{border-color:var(--gold)}
+.note.current{background:var(--accent);border-color:var(--accent);color:#091f23}
+.note.past{opacity:.38}
+.stage:is([data-mode=ready],[data-mode=play]) .seq:after{content:"";position:absolute;left:var(--time);
+ width:9px;height:9px;bottom:-17px;transform:translateX(-50%);border-radius:50%;background:var(--color);z-index:1}
+.pulse{height:35px;aspect-ratio:1;border-radius:50%;background:var(--color);box-shadow:0 0 0 10px #8ec8ff1c,0 0 0 21px #8ec8ff0a;transform:scale(var(--size,1));opacity:var(--alpha,.9)}
+.seq.long{gap:1cqw;font-size:4cqw}
+.ruler{display:flex;gap:7px}.ruler>i{position:relative;height:5px;flex:1;border-radius:3px;background:#2c3d4d;overflow:hidden}
+.ruler>i:before{content:"";display:block;width:100%;height:100%;background:var(--color);transform:scaleX(var(--p,0));transform-origin:left}
+.bottom{display:flex;align-items:center;justify-content:space-between;margin-top:16px;gap:10px;color:var(--quiet);font-size:13px;line-height:1.5}.hint{flex:1}
+.meter{display:flex;align-items:center;gap:3px}.meter em{display:block;width:4px;height:11px;background:#334659;border-radius:2px}.meter em.on{background:var(--accent)}
+.actions{padding:0 26px 25px;justify-content:center}
+#start{width:100%;font-size:17px;background:var(--accent);color:#0c2424;display:flex;align-items:center;justify-content:center;gap:11px;padding:15px}
+#start.running{background:#283b4a;color:#dfeef6}#start .mark{width:0;height:0;border:7px solid transparent;border-right:0;border-left:11px solid currentColor;border-radius:2px}
+#start.running .mark{border:0;width:12px;height:12px;background:currentColor}
+.support{margin:21px 3px 0;flex-wrap:wrap;color:#abbccd;font-size:13px;line-height:1.65}
+.support a{color:#a8e5d0;text-decoration:none;border-bottom:1px solid #447567}
+footer{font-size:12px;line-height:1.7;color:#899cad;margin:15px 3px 0;align-items:baseline;flex-wrap:wrap;gap:6px}
+details{font-size:13px;line-height:1.7;color:#9fb2c2;margin:16px 3px 0;border-block:1px solid #25323d;padding:11px 0}
+summary{cursor:pointer;color:#c0d5df}summary b{color:#7ce6c0;font-weight:550}
+table{width:100%;border-collapse:collapse;text-align:center;margin:9px 0}td,th{padding:3px;color:#b7cadd;font-weight:400}th{color:#8c9eb1}td:first-child{color:#eff7fa}
+.stage:is([data-mode=ready],[data-mode=play]) .ruler i{background:repeating-linear-gradient(to right,#52677c 0 2px,transparent 2px 18%) 5% 0/100% 100%,#29394a;background-position-x:5cqw}
+[hidden]{display:none!important}#msg{margin:0 26px 17px;color:var(--gold);font-size:14px;line-height:1.6}
+body.pip{display:block;place-items:stretch;margin:0;padding:0;width:100vw;background:#101a26;min-height:0;overflow:hidden}.pip .stage{width:100vw;height:100dvh;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;padding:12px 16px 11px}
+.pip .arr{flex:1;min-height:0;height:auto;gap:4%}.pip .top{font-size:14px}.pip .caption{font-size:12px}.pip .bottom{margin-top:7px;font-size:12px}.pip .hint{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}.pip .beat{gap:6px}.pip .beat i{width:22px;height:22px}
+.pip .glyph{height:min(47dvh,18vw);border-radius:13px}.pip .glyph svg{width:min(22dvh,10vw);height:min(22dvh,10vw)}.pip .glyph b{font-size:14px;margin-top:2px}.pip .ruler>i{height:4px}
+@media(max-width:540px){body:not(.pip){padding:20px 12px}header{margin:0 4px 15px}.line{padding:17px 16px}.title{font-size:14px}.title span{margin-left:6px}.stage{padding:20px 16px}.arr{height:138px}.glyph{height:min(17vw,82px);border-radius:14px}.glyph svg{height:8vw;width:8vw}.glyph b{font-size:14px}.beat i{width:25px;height:25px}.actions{padding:0 16px 17px}.caption,.bottom{font-size:12px}.support{gap:9px}.top{font-size:14px}.wordmark{font-size:19px}.float{padding:9px 12px}}
+@media(max-height:157px){.pip .bottom{display:none}.pip .stage{padding:7px 11px}.pip .glyph b{display:none}.pip .beat{gap:2px}}
+.pip .seq{height:30px;flex-shrink:0;margin-bottom:8px;width:100%}.pip .seq .text{font-size:12px}
+.pip .note{border-radius:6px;font-size:clamp(13px,5.5cqw,20px)}
+.pip .stage .seq:after{bottom:-14px;width:8px;height:8px}
+.pip .glyph{height:min(38dvh,20vw)}.pip .glyph svg{width:min(18dvh,10vw);height:min(18dvh,10vw)}
+.pip .pulse{height:min(14dvh,25px)}
+@media(max-height:157px){.pip .seq{margin-bottom:8px;height:22px}.pip .note{font-size:16px}.pip .glyph{height:36dvh}.pip .glyph svg{height:25dvh}}
+@media(prefers-reduced-motion:reduce){.glyph{transition:none}.pulse{transform:none;box-shadow:none}}
+
+[hidden]{display:none!important}
+.tools{margin:0 0 18px;border-top:1px solid #354353;padding-top:14px}
+.toolrow{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:9px 0}
+.toolrow button,.filebtn,select{font:inherit;font-size:14px;line-height:1.45;background:#1e2c3b;color:#d6e7f1;border-radius:10px;padding:9px 12px;border:1px solid #3a4b5e;cursor:pointer}
+select{flex:1;max-width:100%;font-size:16px;min-width:200px} .filebtn{position:relative;overflow:hidden}
+.filebtn input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.filebtn:focus-within{outline:2px solid var(--gold)}.filebtn:has(input:disabled){opacity:.45}
+.muted,#counter,.help{font-size:14px;line-height:1.6;color:#a7bbcc}
+#ref{color:#8be5c9;font-size:14px;white-space:nowrap}
+#log,#analysis{white-space:pre-wrap;color:#d3dfeb;overflow-wrap:anywhere;max-height:10em;overflow:auto;line-height:1.55;font-size:14px}
+#log:not(:empty),#analysis:not([hidden]){background:#111b26;padding:10px 14px;border-radius:9px;margin:12px 0}
+#empty{color:#c6d6e0;text-align:center;font-size:16px;padding:32px 18px 24px}
+#route{line-height:1.6} .toolrow #capture{color:#101d1a;background:#7ce6c0}
+#counter{margin-left:auto} .title{line-height:1.55}.clock{white-space:nowrap}
+@media(max-width:500px){.toolrow{gap:7px}.toolrow button,.filebtn{padding:8px}.title span{display:inline-block;line-height:1}}
+</style>
+<body><main>
+<header><div class="wordmark"><div class="wave" aria-hidden="true"><i></i><i></i><i></i><i></i></div>听拍<small style="font-size:12px;color:var(--quiet);font-weight:500">曲库实验室</small></div>
+<button id="float" class="float"><svg viewBox="0 0 22 18" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><rect x="1" y="1" width="20" height="16" rx="3"/><rect x="10" y="8" width="8" height="6" rx="1" fill="currentColor"/></svg><span>桌面浮窗</span></button></header>
+<p class="scope">星布谷地 · 节奏舞台　/　希玫HilbertRose 的 8 首困难回放</p>
+<div class="tools">
+<div class="toolrow"><select id="song" aria-label="困难曲目"></select><a id="ref" rel="noopener noreferrer" target="_blank">打开原回放</a></div>
+<div class="toolrow"><button id="capture">听取本集</button><button id="cancel" hidden>放弃</button>
+<label class="filebtn">批量导入原声<input id="media" type="file" accept="audio/*,video/mp4,video/webm,.m4a,.wav" multiple></label>
+<span id="counter"></span></div>
+<details><summary>如何提取与保存曲库</summary>
+<p class="help">打开对应回放，暂停在开头，关闭连播。点「听取本集」共享回放标签页音频，立即原速播放。播完点「结束并提取」。全程只在本机内存暂存该标签页音频，最长为本集时长加 8 秒。结束后释放缓冲，不上传、不保存原声。</p>
+<p class="help">也可一次导入 P1.m4a 至 P8.m4a，或单独导入当前集文件。文件以 P 编号开头时优先按编号匹配。新草稿会替换该分集之前的本地草稿，建议先导出备份。P1 始终使用原版参数跟练。</p>
+<p class="help">只支持三键、四拍示范加四拍应答的候选谱面。提取结果保存在本浏览器，可导出 JSON 留存。请逐句核对后再使用，尚无跨曲准确率。</p>
+<div class="toolrow"><button id="export">导出曲库</button><label class="filebtn">导入曲库<input id="pack" type="file" accept=".json,application/json"></label><button id="forget">移除本集草稿</button></div>
+</details>
+<div id="log" role="status"></div>
+</div>
+<section class="shell"><div class="line"><div class="title"><small class="case" id="case"></small><b id="trackName"></b><span>困难</span></div><div class="clock"><b id="tempo">—</b>BPM</div></div>
+<div id="empty" hidden>本集还没有谱面，提取后即可试练。</div>
+<div id="stageBox">
+<section class="stage" data-mode="beat" aria-label="实时节拍与方向">
+<div class="top"><div class="state"><i class="lamp"></i><span class="status" role="status">准备跟练</span></div><span class="caption">原速回放</span></div>
+<div class="arr" role="group" aria-label="左 A，上 W，右 D"></div>
+<div class="seq" aria-label="本句动作顺序"></div>
+<div class="ruler" aria-hidden="true"><i></i></div>
+<div class="bottom"><span class="hint">提前一拍看整句，亮绿灯时再按</span><span class="meter" aria-label="音频输入"><em></em><em></em><em></em><em></em><em></em><em></em></span></div>
+</section>
+</div>
+<p role="status" id="msg" hidden></p>
+<p id="route" style="margin:0 22px 13px;text-align:center;font-size:13px;line-height:1.6;color:#b6c8d9"></p>
+<div class="actions"><button id="start"><span class="mark"></span><span id="startLabel">开始</span></button></div>
+</section>
+<div class="support"><span>黄色预读，绿色按键，圆点留空。新提取的曲目不会套用原版验证结果。</span></div>
+<div id="analysis" hidden></div>
+<div id="oldResults"><details><summary>声音映射验证（已知落拍）　<b id="report"></b></summary>
+<table><thead><tr><th>方向</th><th>认对</th><th>留空</th><th>认错</th></tr></thead><tbody id="results"></tbody></table>
+目前仅在《星空漫游指北》困难模式的参考回放 P1 上做了验证。表中数据来自第 2 至 13 句的预先统计。已知落拍，逐句验证方向，不计自动对齐和玩家按键。每次排除被测整句，再用其余句子计算三种声音的特征。第 1 句不计入本表。换一局或混入其他音频后，结果可能变化。</details></div>
+<footer><span>共享整个屏幕时会立即关闭画面轨道，系统混音包含其他应用声音。共享标签页时仅分析该页原声。</span><span>仅供回放跟练。提取时暂存音频，跟练时仅使用滚动缓冲。不开麦，不发送按键。</span></footer>
+</main>
+<script id="dsp">
+'use strict';
+// Fixed-rate, local spectrograms. Only inspect windows in the demonstration.
+// At 12 kHz, 256 samples cover 21.3 ms. Keep a 10 ms hop for timing jitter.
+const toneKeys=['A','W','D'], toneBands=64, toneFrames=15, tonePad=6;
+const toneFFT=(()=>{
+ const n=256,win=new Float64Array(n),rev=new Uint16Array(n),cs=[],sn=[];
+ for(let i=0;i<n;i++){
+  win[i]=.5-.5*Math.cos(2*Math.PI*i/(n-1));
+  for(let b=0;b<8;b++)rev[i]=rev[i]*2+((i>>b)&1);
+  cs.push(Math.cos(2*Math.PI*i/n));sn.push(-Math.sin(2*Math.PI*i/n))
+ }
+ const re=new Float64Array(n),im=new Float64Array(n);
+ return function toneFFT(data,base,out,offset){
+  im.fill(0);
+  for(let i=0;i<n;i++)re[rev[i]]=data[base+i]*win[i];
+  for(let len=2;len<=n;len*=2){
+   const h=len/2;
+   for(let j=0;j<n;j+=len)for(let k=0;k<h;k++){
+    const i=j+k,q=i+h,a=k*(n/len),x=re[q]*cs[a]-im[q]*sn[a],y=re[q]*sn[a]+im[q]*cs[a];
+    re[q]=re[i]-x;im[q]=im[i]-y;re[i]+=x;im[i]+=y
+   }
+  }
+  for(let b=0;b<toneBands;b++){
+   let e=0;
+   const from=b<40?b+4:44+(b-40)*3,to=b<40?from+1:from+3;
+   for(let k=from;k<to;k++)e+=re[k]*re[k]+im[k]*im[k];
+   out[offset+b]=Math.sqrt(e/(to-from))
+  }
+ }
+})();
+function tonePatch(channels,sr,time,cutoff){
+ const nf=toneFrames+tonePad*2, n=(nf-1)*120+256,first=time-.075;
+ if(first<0||first+n/12000>cutoff||first+n/12000>channels[0].length/sr)return null;
+ const samples=new Float32Array(n), spec=new Float32Array(nf*toneBands);
+ const step=sr/12000;
+ for(let i=0;i<n;i++){
+  const a=Math.round(first*sr+i*step),b=Math.max(a+1,Math.round(first*sr+(i+1)*step));
+  let sum=0;
+  for(const ch of channels)for(let j=a;j<b;j++)sum+=ch[j]||0;
+  samples[i]=sum/((b-a)*channels.length)
+ }
+ for(let f=0;f<nf;f++)toneFFT(samples,f*120,spec,f*toneBands);
+ // Suppress stationary notes in the accompaniment and normalize recording level.
+ let total=0;
+ for(let k=0;k<toneBands;k++){
+  const v=[];for(let t=0;t<nf;t++)v.push(spec[t*toneBands+k]);
+  const floor=v.sort((a,b)=>a-b)[5];
+  for(let t=0;t<nf;t++){
+   const p=t*toneBands+k,mag=Math.max(0,spec[p]-floor*1.15);
+   total+=mag*mag;
+   spec[p]=Math.pow(mag,.68)*(k<5?.65:1)
+  }
+ }
+ if(total<.00005||!Number.isFinite(total))return null;
+ const energy=new Float64Array(nf+1);
+ for(let t=0;t<nf;t++){
+  let e=0;for(let k=0;k<toneBands;k++)e+=spec[t*toneBands+k]**2;
+  energy[t+1]=energy[t]+e
+ }
+ return {spec,energy}
+}
+// Time is always measured on the audio stream. No reference directions in the chart.
+const source={"bvid":"BV1rrCezsEw1","title":"【星布谷地】节奏舞台全8曲·困难难度全完美(AP)｜可视化按键节奏标注","author":"希玫HilbertRose","count":8,"parts":[{"page":1,"part":"1 星空漫游指北","cid":44298405450,"duration":81,"url":"https://www.bilibili.com/video/BV1rrCezsEw1/?p=1"},{"page":2,"part":"2 没有作业的暑假","cid":44298405937,"duration":103,"url":"https://www.bilibili.com/video/BV1rrCezsEw1/?p=2"},{"page":3,"part":"3 放风进行中","cid":44298406075,"duration":106,"url":"https://www.bilibili.com/video/BV1rrCezsEw1/?p=3"},{"page":4,"part":"4 我们为什么不跳个舞？","cid":44298406584,"duration":104,"url":"https://www.bilibili.com/video/BV1rrCezsEw1/?p=4"},{"page":5,"part":"5 灵光一现总在下午","cid":44298407087,"duration":120,"url":"https://www.bilibili.com/video/BV1rrCezsEw1/?p=5"},{"page":6,"part":"6 飞行、公路与探险的艺术","cid":44298407764,"duration":114,"url":"https://www.bilibili.com/video/BV1rrCezsEw1/?p=6"},{"page":7,"part":"7 走一起去派对","cid":44298469501,"duration":119,"url":"https://www.bilibili.com/video/BV1rrCezsEw1/?p=7"},{"page":8,"part":"8 你看窗外阳光正好","cid":44298471470,"duration":119,"url":"https://www.bilibili.com/video/BV1rrCezsEw1/?p=8"}]};
+const parts=source.parts;
+let B=60/110, HALF=4*B, STEP=B/4;
+// Sixteenth-note offsets inside each demonstration. Keys are never preset.
+let pattern=[[0,3,6,8],[0,3,6,8],[0,3,6,8],[0,3,6,8],[0,6,8],[0,6,8],[0,2,6,8],[0,2,6,8],[4,6,10],[4,6,10],[4,6,8,10],[4,6,8,10],[0,6,8]];
+const valid=k=>k==='A'||k==='W'||k==='D';
+const wrap=(a,b)=>((a%b)+b)%b;
+// Only a short rolling buffer is retained. Features never include player-response audio.
+class Ear {
+ constructor(rate){
+  this.sr=rate;this.block=new Float32Array(Math.ceil(7*rate));this.end=0;this.have=0;
+  this.onset=[];this.pulses=[];this.level=0;this.lastSound=-10;this.first=NaN;
+  this.head=0;this.count=0;this.power=0;this.prev=0;this.avg=0;this.energy=0;this.long=0
+ }
+ push(samples,at){
+  const dt=1/this.sr,win=Math.round(this.sr*.01),a=this.block;
+  if(Math.abs(at-this.end)>.015){this.have=0;this.head=0;this.count=this.power=this.energy=0;this.onset.length=0;this.pulses.length=0}
+  for(let i=0;i<samples.length;i++){
+   const x=samples[i];a[this.head++]=x;if(this.head===a.length)this.head=0;
+   this.power+=(x-this.prev)**2;this.prev=x;this.energy+=x*x;
+   if(++this.count>=win){
+    const v=this.power/win,e=Math.sqrt(this.energy/win),t=at+(i+1)*dt-.005;
+    this.level=Math.max(e,.88*this.level);
+    if(e>.00016){this.lastSound=t;if(!Number.isFinite(this.first))this.first=t}
+    const score=Math.log((v+1e-10)/(this.avg+1e-10));
+    this.onset.push([t,score]);
+    if(this.onset.length>750)this.onset.shift();
+    if(e>.00018&&score>1.05){
+     const p=this.pulses.at(-1);
+     if(!p||t-p.t>.105)this.pulses.push({t,w:Math.min(score,3)});
+     else if(p.w<score&&t-p.t<.032){p.t=t;p.w=Math.min(score,3)}
+    }
+    while(this.pulses.length&&t-this.pulses[0].t>5)this.pulses.shift();
+    this.avg=.82*this.avg+.18*v;this.energy=this.count=this.power=0
+   }
+  }
+  this.have=Math.min(a.length,this.have+samples.length);this.end=at+samples.length*dt;
+ }
+ phase(){
+  let x=0,y=0,sum=0;
+  for(const p of this.pulses){let t=p.t*2*Math.PI/B;x+=Math.cos(t)*p.w;y+=Math.sin(t)*p.w;sum+=p.w}
+  return this.pulses.length>=3&&Math.hypot(x,y)>.29*sum?Math.atan2(y,x)*B/(2*Math.PI):null
+ }
+ patch(t,limit=t+.3){
+  if(t-.077<this.end-this.have/this.sr||t+.209>this.end||t+.209>limit)return null;
+  const n=Math.ceil(this.sr*.32),a=new Float32Array(n),buf=this.block;
+  let p=wrap(this.head-Math.round((this.end-t+.09)*this.sr),buf.length);
+  for(let i=0;i<n;i++){a[i]=buf[p++];if(p===buf.length)p=0}
+  return tonePatch([a],this.sr,.09,.32)
+ }
+}
+// Only pooled, quantized magnitude statistics and short beat landmarks.
+// No raw audio or direction chart is stored in the preset.
+const profile={"tones":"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","clock":"idG8cJiIj45wcXiGioJ6aGplaHNxaW9+tZG9vYiMjIZ8cmp4iXVvXHhse3VnZm5xzK2rqISEhoJ8dHF4gYN8bndicG5vZGtpvLubnaCJjop0bGV0hYuCaXxlbmhqZmdulml5gXFYdp25sZaKioeTlo5/aFphbGhjrby0jXpycH6QhXpsbmCDj6KGXnJwZGNxgYd2jHe4waOTjXV1gYlkX5aHZG9sYGlmmXqHa3p+c3ShloRpl6+ZeLKhW2pjYmBnhLuxgnFye3molXB5gItyYqmVbGJgYWp6hquKg3ebmIN3eJqOioBra7OmW2RjW1Vzd5+wk1h3bXuMjoyBf4KOm7CgX2poWV5oi7a7i4F0iXmJfoZyh4l1d6aaXGJdVGhvkZCKkYJfe3legW6MineUqsCpZ2xzY1ppm6inlm5oaoyQe1uOinWIkq+WaF5vWF52pKe6bH5wfpmUf4mTe39+gJ+JY2VgXFtcrMykjIRobHlzZZeWe357gZGCaHNeY2d2krnAq4VjcoR1Zn+VkoB6e4d5bHFiY2F0mcS0gGNnS4KBdniSmIZ3gZN8hH96bWFmyMqslYhzdHd0dHl3eHd3dXh4b29zcW9yzLCTlop6e251d5OelId0bnV0YmxpZmRq4ZuKg3d8gn53c5Ghl4Z1a29sb3duamtp1p2qoYp+fIB4aIGSfYd2cnNrbW1uZ2hoxruvl3FyhIh9d3WOg4Z2bX9vcW5maWdlnb2inZ1jcYR1X4+jmYZ4c4F1bGRoZWpklbmvsJ1gf4N8cJCWh4J0dXp5ZWdhaGZjvqlzkXJzmYZ7dG9dkKihjYZ/c2Vhc2JdqLGBmZ+Al4WRhHh0i5aOhXeBW2NTU1homLHIs3eRjXZ0doOIe295enR9cG9kY2Nln6DHv36IgIR8ZXyGeWp8g3h/c2toZmdjl7HDs4GQlYd6dnSDd2p6gHB6b2llZGFnmJzEv42NfoFudYWPe2x/g3B6cWhlYmNjlp3Sv4R5fWhwenFceIOBgXJ8cXNqdnKCtry2noV5c3drfXZvb3F9ipuIamdoaWtwjYOUpJq4ro1+h3h1dop3bJOJYlxgXV1iw6WTlXh/dIGRgXN9jZh9ZJ+TZ15hYGBkk6+5oHZ3dWSZjnN7hIuCeZ+QaGJeVmFyoIqepo6OjIOFfZKNh4h2dqOXXllSVVRjorG2p4N4d2l+inx2fYdtfqGXal9jYmJknpa/s4Jrc2qIi3aEhox3aaCUZWZjYGZrk7DBp3l2dGqDh4yLgoF0bJiTbGlhYGBjmai9q4OCeniIi4F+dHyAfpmPY2RfWltdjLDHqXt6d4SIgnp/bX+Hh5KLZ2ReYWFel5nIsoJ4cnttgISJf3qHj5OKaWJgYV1hnLDCsYN1fXp3dnyKfmuFjIuCaGZhY2Nipq3CtYh1a4CCd3uHfHJ/goWBa2VlZWRjqKTCvZJ/gHVre4SJdnN0cH97aWtmZWdvrK+8so+Minx5cYGJempqaXx9amlpamVokYjGxpCPiH6CgXt9d3F8eoF+aWNlYFtyoKPFvISJjn95YXt+cmp+hX96ZmZsZGtwmn7NwXyJgXZve5OScW9+hnhwbG91ZV5wnq/IrnSSiXJzcYqLeWt8gHR3aG9yYGBun6rJuHOOiH94fHZ7e26Ag3J3am9sY2NnoXDIvG+Wkn6BeIuCdYiLd291bGpmZWBsf4nOzIR5eYSEfI2Fe2x5fXaBaWxvY2dwlbXIuY+Cf3l5d4V8cW5xa356bWttaWttr7uyrpyEf3R4gIV+aHN1a353bGtraWlkn8DHi5qGgoZ9hId5ZnN2boB5bWtnZGRqp7zFsIKAfH19d3t1cHl4cn13bm5taWVrp664v5KIdGFjbnp7fYN7d3l/aG5lcG55trWynHuCgHlufnRqd2eGkKCHZm1mY2Rsq46YmpCmrJeHhnBse4Z2Y5KHYF1hYV9iwKuQn3p4ZXqQg3x3i5mCaJ2RZ2RkX2JjmprCrm9manaai3Bsf4t+dKKQaWpnYWd2rKqij3uTkIx6dIiLhoVsZaKXXV1fXVtppqCql5OLgGl1iYFwgINygq+eYWJiXV5eqYjEs4iIf22FhWNrgop6ZJmOZmpqZmhsspipsomPhXqFhnhteYZ6aZ2SYGNlXVxir62+pXKHgHiFhnBneIFxcJqPa2hsZGVkq5jJq42NgG98f3RreoN3ZpeMampnYmVotbGetZyMf3xyd2VsfYBxZJOLbGttZmZrn7DEtZGGe3F0dHNsdXpxcJGJa2xvaWpqy5u1m4OMdn16b3dxdXlzc56TZmtraGZnr7ixp493dYN6b15ke4qKf5GGaWxrZ2NqmrHGuJGHhXtybXZ3c2x1fImAaWtsbWdor62zt5p7fIl8dHp3dHZta42FaGhoZWVppr/EoImNfXt9anhzbm5xdo2Fa2tvaWlrrbbAs36BfH13dnx1cXpyb4qCanFmZmtqmZ++x5iJe3lxdHlwcXd0coqCZnWAY2NloL7EqJWKfXN0cnVwcndxbYB7aHeCZWdqqr69oJuPg3RrcXJoeoJ5c399b21tZmdqpKS7wZeRgnpycnpueIJ3a4F5bGxrZmZmpZ7NvXWFinVseIOEeXB1dHd/cW9oa2pojrPOuIN/gXR6enmKfnJ1bnd9c25qaWhngJbKwZKDh319gYiVhGdxenB7b2VnZmVpi5/GvZSEf3R2bJCZhGl0fHF6cGpoZmVnsa7QmHVodmhrdXlpdoyJiXGCcXFmd3OCqrXDrI5/dXlrgYN6cXOFe4N8a21nZWJoqr2+n36IfW1wdG9vfY2Ge46HamdoZWRosKKjiWF2kpaUmoNxh5JvdpiNYl5fXWBhhmekk3SGiHefoHmBlpt0iKeiZ2ReWldal5yTV5JhiYCKrZyLgYZ3hqSYX1tVZ2dob4muk4V1hIqShnl7h5yXea6kY1xZWlxfiI2zoYd6gXGZk29uio92b7CkZWdcYF9hj4CsspNic3mOloJ7h4+IfqKbYmNYXWBelKa/t5J9gXx6hX97dnh3e5WNZGlgXmBflGu0xK6KeHmBfISHcnZ+g46FZ3FgYmJgl524up6Ah35/fmx3d3R+i5SJZmhdYF5exs6afoOOg3htb3l5dnR/hYmDbm5naGlquM2peoKOjXl5doKFeHJ6eoiBa21jYmNkvcuAjoWHf3l5dImTf3B/hY6JYWlhYmJlsLywlm2TmYB0hHh9aG57i4t+ZmppYVlws4+XiIOoqoCGi3yTd196g5KHX2lmWU9olpl+nq2wnHmKhX6bgmpzeIeDVW5oTmBjnKyusKadkXFxeXqGdGd6f3x2bG5vWldpnbS5s6CNg3J3eXV+cWh/gXZyZ3p7Yl1ijqq+vJWGmouAgYB6aXF2c3NwZ2xvYVxvz7+JoYmEgHh3dYt9cHCIhXR4b2xmY2NuuLywpo+Kg21nfIeBbnJ9g3R3a2plZWVxvsSUkJmFeG1obouYhml+iX18Z2tpZGVquMqlk5SHfGtsboaQf3B6hHt4Z2dvamVsvMmco5F/g3hyZHiGcXSEjXdya2xuZ2dsr8SupJF/hX53anmFem+DjnVsZmlramhiwLWsnXOGbX5+amVscoSTnnp3ZmplcG17rrenm5aHfXpud3dybHyQmZiCZWFhYl5nko98aZGut6iajnl2fYltcJOHYVpmYWFlwLiNfoeChX+Ui21phJN8Z5yQYl5iaGpiucKRiYCHjnmbjGRzdn9wZp6JZmJkZ2Z0or+TkZSRjIZoeH59e4d2c6WXXl9eX19nrLSUlJ6dkXd/gnRpdICAhZuMXV5fYWFcrLdqpp6elnSFinhreYVqaJaKYmNkaGlqr7qgn5WcmG99gXBweHxycpCGX2ZlZmVgr75+qo+goXuAgmx0c3Rzd4yCYWtmZGZisL2inpaemWx5eHl/Znhvd4mAY2pjaGhlr7uFnKGnnXVwd3+Ed3NveIqBYmRhZmRksryZkpuknXxrY3eFfG9veYmCZmZpZ2hlt8GDh5OknnNyboSQf2h1fomBY2ZnZWZktcSdjYKdm3BtbYeQfm14fYN8ZmZnZmNnwLyMjZGinWZ1cIGGbXN8gYZ8aWhmaGZktMKhlJifmHprbW59dXJ8gYB4ZmZraGhmtcCTn56flnRwcn17cW56gX53ZGVja2xktcOgn5eZk2tza3l7c219hH11Y2xnbm1mt6SrvZ+JhHFtbH6AcnJ9g3tyZHRoaGlnucqqnpOBgXhpcnd9cnd9gX13ZHFqbG1mxM2Qi5KNhX1vZHqIf3mBentzaW5kbm1nrcSwkJmbk2Z7cGJ1eXt8eH12ZnNocGxob6HNvnuLiXt2b4yWgnJ6f3ZzcXBoZmdnn5PIwX2PinN1f4CRhHFzdG12dGpoZWdnd6/Ou3yOi3h5eneLgW1xdHF7eXFpamtodpPMwXiXlXd+eIKNhG14fmx9dm5kZWRplo25xo1/lpaHcH59a3Z8dIeAXWRcZ2N3ucepeoB/ZoJ8foF0b3+BipuKampmY2Npn5SbiXugsJ+WknRkfIdwapaMZFxfYF5iwpSUi2l9i3+QlnVxjJVzcqiaZl1iX2Bknpuek25le5urlGhle396hrCaYmBiY2R0mpSGbW2ZnJaej36AcIlxfrSkamJcWVpiq8CyjnqBkY5uhnh0cn55eZiOaGhgX19ktsGWkXGLf5GVinBseIJ1cJiOZ2NhYWJnp7+shHOChpiQh21/fX17dpePZmBnXVpgpL2Xbo5vjKiKjn6KeXh4e5iQZGBkXlxbmbCfgYJ5iKyqkIeIa3p4eIyKYmBcXl1cs6yIkYJ7iaqiiHqHgHRud5KLZWJiXFdctbudlYN6k5t8gYKKe2ppcpSKZ2ZjYF5ewMCYlol1aYJ8dX+OeWVqb5aMa4CEYltoxa+Rn5Z1dmt7gYaKbHaAep2PcWloWmFhwbKNlouHi4R7Z3SEa26Gj5ySZF9dYmFwvamhnox9gpODcoF1eW19iJqMZ15cV1xumXmnr4qFnKGVho+AcF9ueJuOZWhaW1xmoJezrIKBbJuLiIp9ZGyFkpiCWGBeXV90omSmtImTlI5ohIV9bGiHoJ+IZmVoXF1po5a5sohka4iIf4KHZWuKk5KUaWdhX15ss7ugjnZ8e3yGfYKAeXOKkoqjYlZhXF5tqbqtmYNzgJmVbn6AeGl/koaDZGZeW15sdLTMsWuBg5qMc352cHd4c4mEbWdwZmptkLiBpYGHiayZeIJ8jJFyXpGFYV1oWGFjg7jJmYl+gZWJbn1mjZF8dIV+ZmFqXmRoebbLqoSCdpCFdnp5jZB6bn95ZGRoYWdqh42YoIahm4xxZHh3dYqrunlsWmFabGVyn5i5oHeMhnZ3e3dua3ebtJV+Z2ZlYGNkqp+mpZCViHF7cmJngo2UnpCCY2BoYF5eo4aHe3OTinV9mH5tgoycuqWSY1tiW15deYyhjGWOhHKBk3pjeoKjw6SUZmdrX15khp6PW4KZkYWHj4h9gnWit5qHW1lmW15hco2JeXuXk4yHfHBnhYavxZ2LYV9pYGJjcpegh4CThIBtfXJwgH2yx5mGZ2VjYWFmcZGZioGWj4qKfmRrfXOyxJSCZGlpX2Nhe5KNgYWdnZKMfnFudW+sv5GAYWRxXFtbeKSwi4Gpm4x3e29qcGycq5KCZGtwXl1dbpaahJXDtIuFfXBpdXZ0gp2OYmlyY2JgYpKek4q2sI+BdXBrcHqRmZeJYWBxYGFidJymkJGtoWxxcHRseIGdq5aFZWNqYWBgdIx+f5WtpH1xYnZ0gXauvpaDaGhpZ19plaSZjHOpmX59ZHNwioqis4V0YGRjX15lla2plXyVk4R1ZmZrhoyjr39wZGNlY2FojJeJhoqcl4h/ZmZvhpKzv35uamdkYV1mjJiqiImahYSBbGxheYiyvoBtZ2doYmJqkYqhkH6QkZB8bm1yc3K1xoNwZWlrY2BskZiWpXKGe4+HZW5uhn2uxoFzaGZsYWFrip69qHtjfYp/aHd4iYWetIBuZmprYWRqha2Sg46Ylol8bHWIjneeuYN1aVZZYlpnmZ7CxJt0f3pzf4WFdG59g3N8cWpkZWVnlqPEwpp9h31+d3Z/dGt8gHB9dGloZGVlmaPEvpyBe3mCg3R3bm58gHR+eG1pZGJjn6rHsZ2Jfnd+dH+Ec2d2fXB8dWtlZWZmnpm6tXh+laKRbn1xbXp7Zn+NX2pYa2Z6sbCTf5d/h5WIgX1saWaFoql8YmVkXmFmiKeWnbGymXtvfW93fJB8b5KIZ2NjX1tftpCaooBmeYiLmIBqi5h8bqOXZl9jXV5fcaa5q4Rsc2uQl3x0g494Z6WfbmhmYGJreHqpoYWFXpKZmZqTi4BrbqibYGJeXmJjgZ2voH13hZqQe3BzdoaNjK2dYV1hW1tfl4K4q3Nrj56BiGl0dYB7fa6fZmllXmFlkKu+rIN8aZCQfnOAenp0dJ+TZmtiYWBgoJChopGGjZeKgnh9dnR9fa2bYWBaWVpVn7evmH58hpOCf3t6a3V5gqSYa2NiXFxcs76rlHV7iJCKdWx9cnF2fZyRbWtlYV9isrShiIR8hpSCd3yCeGp4fKibZmxgXV1ZrKyXg6CLZI6IZYiOe3J6fKacamZiXl1cqrOhj45vcI6PfoiNe3N2daeXZmZcWV1ilqyxqo53iJePZXN9cWZwfaKXaGdnX19qi6imp5WFkp6Qc2F6cmaBiZ+QYGRhXlxnqcCfp5J6eZWAcICFdmd4hZOGXWFlYmNnkrKWpZyMkZd8dYyRdWd1ipOFXmNcVVtiuaSQp5V1jpSUc32PdGZ3gpB7XWt+U1JmvsqefY6AjYeQgWt9d2p5goR4aWxxXmhfq7urjo6ZmpiLZH15eHRsgHttZm9iYF5tqK25rYuZh5iFdnt1cXBwd3pwb2lsXl5khabAqHF1jqibbXF1jpB0cHt4ZWWAY15kna+Zenx3irukdHhxjpFucYZ6ZGCOYlldk6Gkd4dsn8CmdHhpkI9gdH52ammDY2Blgaa7onNsmLGfbXJ3jpF3cnZxZ2xvaGRkrqKBpJV9gr2TXHiFlYNufW90XWdhZ2V2o7mliYGFZYhyfHpteoibqpiBYWJlY2FhmYmLfH+Xp7Glj3FkeHmKmZGEYl1hXV1cnY51g2h7dJuhkG5wfoiltaSPXmNhZ2VdiYOPhmllhJmToX1jcnyluaiOWlxjcW1oepGghnFwipyNeWV1dHSrw6GNZ2VkaGligJOCgX15a4iKg3did42/yZmHYmNubGtldJOij3Rtd31ygnJreo++yJSBZ2hybmplgImUeHF6c4SCfnFpfoXCzpqFamtybGhiiJmUdX2CeYiIfXhte3a8zJF9XmtzZmJijqSwmoR9gIp5cmtmcG2pu5J8ZGt4aGNekImLn5SHco99c25yc3WuyJl9Z2ZjbGhZkZyjkX1/eXt5b2tseIu4xI15bGhqZ2hejZ6nkHuCdW9zX3RpdYm5xI16b2p2a2poqMO4nIZwdXptZ3N0bnyYnH92b2p1a2pqxpGuq5CAaYuFe25odH58k42AamxyYlxiqru3lYeDg5SOdGFrfIF1j4N7aV9yZFxlo6Coqn6Fc5iHdGBngoeMqYd9Y1t/YldhoZXDt4uMcIBwenBlfnyMn3xyamJ8ZmVjpJy7s5qMf32BgHVtf3uGmHhxY15xYF9dxZqunISAbomJcW13g3OVoYBzbmNsY2Ncp63EqXKBc3h0bG5wf3qXn4B0ampzbWZlhq7IpHxff4Nuan53hIKXp395bWlta2NniYaQaJ2Gb25pd5WSamJ0qb+tZ4hnXHV1hJikjpFycHNyYIR5cG+Hnr+0andZXnpyf5eloqBtjndjfnmDeVl0fra1Z3JoYXZtnY2Qsp95eHNrb3KCXnWBcLqzbndnX3Ryl5KzpHRVVmZhfpuae4J+i6OcbmlfcneDsre5qZWIeXJwgYSAdGhyfoJ/ZmpmZWloy5OKm6Sjg21maHJ/aHB3iJCWh2dqZWpmuqKMkIxpblprb2x4dXyHo7iffmluam5wrbCypZacimlxdXJsf4lzc4+GamdhY2dme4WLd4Z4gY2EppiDmKNteLOkcV9UVV9ff4iGZIZlaXmkpXlhjqFzgK27iHFlX2tskIOJlZOAb2eNpKOOjYRqX6erf2VXWGNhaJSso4BhdHWCf2JujJaSnqmnhmtdXGdnd4qQpohhaG2Slo2GeouEoKirgGxUUmRena6JooaJiXGCeXp+bHyEj6Ove15XVmNYv8qcg4OIgWt9gGR4eHd+eJSVeGtlZ2ljvMmVi3J+e3GBe3R/d3VwdZqleG9lZGdoqrebloV9e2p2eoaEYmhugLCneG9cXmN8j42DkHpzem5tcHNzX3Oi2auEfHBjdYh0nZFlhIB1eHNrgoJva3W11paDf3RsaG5ymamckIF1cXh6bHhuZ2yoy5eDbGdpaHBzmaSEhnt0eHJxd398a2Ov0ZqCa3BidnxkmaOPiHpwbGRwd4SHb26tzpaKbG1mZ3Rwm6KGint4e3J9cmeHdWae2pZ6bHRrantjp7eigHxuY3B9fW+Ad2imuoKMeGdkZ31loa6jf3qDf3FsY3B4cmanwIaZeW1iZnZrnI2ShHV5XnVbeJGSbWSmyo6YgWhhan9wd7vOpYVqaW5qfomJfH5ui5KCbmxqandwibfNrY5vaHZ+goF3ZHBvgo+HcHBrbXRsfY+kz554ZXl2jJNxbmx4lZKZaWliZG5udK7Jt4J9cm9weZaQZnF7e4yLa3BjZ214j6Wgs56CblVjeZiLcISAXpeccGNfaWyNq6evmXt+f3prf4Z8bnKRnKiGbWVaW1prtJ97maaxoH1qhHpveIJua4+Pb2VlX2Njr56jjHN3ZH6TiXx4h5eFfaigbl1bWGBhX5elg1xlc2uknnllg5iRkLGhfHZsX2J2dai2lG2HgH6Jf5GXjoRqfp+deVlXV2Jefp6tqolwY3N7hHtpgIOBnKqqgmBdXWRmjGugm4d6cGaEkHdtgIx0irm7kmNhWmdriqjHnXF/d3KGfH52a31hjJ6kimpkWWdtmrK/sn1sb22Li3NudHRwgIuViGZ2WmtomJKws4B5b2mBg2xmdnJokqusiG9wXWpllJvDoYV4cG18g4BycG5phLGoe2NmZWpsoZ2tmoGFfnhza3Jvcm1ojLmzdGRmaG1upJipr3d8cHBhdXdvdHZwibWpgWhlYWiGgJq3nHNzb29qamRtaHimu6SDfmRsfIhyiZqafX+EgXZvcWxldXO41Y9zdW5sbXxtmqSTgnh3b3R1am1qcnOzz5KAcWlmeYRte52ulmp3fHl2cXFpcXatzJaDcWppbXRunZt/dnFwd3xyaHZ0dH251ZJ8cWdoeYB0gp2hdIF1d3x4eHhldXe105KAd2llZ3ZtsI21pYFpdn16ZGhrdnSUt4uHdGJedINofJqYi3JtgJOIZWZvgYaxzomDdGRkaXhim6ejgXRyfIt6blxoeXutxoeGe2VmbHBpeaLOtWJ4eXR2ZYCLfnByjZaad3FpbW1wknXMvnZ7ZXZpg3l2bXt6jKGZZnBpa3p8jrHLt3N8fXNyfXt6cHNufpKTaGZnb3Ztj53RumOFfnJranl4aXSCjYuQbnVsand1YXW/wIhnZWVsfZuZcISRkoCSdndpdGl6yL+de4iAfn5wiZSHbG11jHqIZ25mYWRqxsKgfW6QiGpwcHB6gomAd5aLc2tnZmZuoY2Tk36No6adkXVqf4p+gJiOZlpXVlxZjHuppYB1b3KYm3tpi5aAhq2kcGhYWVxhioKXpnNggYKcq4iBbH59ibKhclhUYmZpg2iqmHCEhomKimx4h5KYgLOqfWRaU11fZaC/pIRpcG2Iimh8gIlwfqiqi2tmZWlkhmW6vJZyemyIjYJ5doR0iKSce2hdXWdmgJWmspx9cWWBgXl7c2+Amq+ldm9YXWRhu8eWenJ+e2x6dH2He3J8lJ2ZemxfZGdiwc2ef4V+bXRqb3iEdXOAjJCPeGxqZ2tpv8qNiHV7fG1sb4KJcnePhY2gd25mY2hkrsCZY3SCf3ViZoWMcXOYjZWjgGliYl+IhqJ3dXyCfHx7ZFxvZ2yXp8iheWpeg51ylY+Men5/cXF3cm9uZW+11Z+HdG1ne35smZhyf3l9e3N2c3FvbnC71peCcmtqdXl0m6eZfXh0d292eW5pb2mxzpaEcW9tcHFwo52Ofnd9em1ydmxkY2uo05J5bmxpg454jKKgfXZ6fGZ6d2V0b2mu1It5cGlzfYpolLKEl3tpbWZ1c32JYmeox4WNcmdodI5sf5+jmH5xdHNubXGAb3GvzYiQdWNhboRqmZeZl3tzc2Nwb2l0cnexzYuQeGxkboJmsHjBs498cnaAdWxjcWR/lpeWeXxpZmlowLqBhYJ4XoJvkIN+bGx0jqigdHJkaWlot8OyintqdoGCiH1qgHx3a46Wd29gZmxjqZ3FsXtoeYmGdW1ocIB5cJGZgXBhZmNwg5SypXdjYnBcbICAiYKktpiTbWZecnZ2r8DEoHl6dHxufHpycHN6eZR5bWlpc3Bun4uJjpO6q4CEhmxkdYd5nZWBYFtcY3BbtY2Ejnl0cnyQhHVyhJWWt6SNYVxgYGJfj6CnlG5leG2PiWppc4eXwqOIaGVnZ2R0e4iGenp+f3mEd4CIgXyv0qKQY2JXb3Vbe4J5i4Z1c32BhXtreH2z1KSRbGRfc3Nib5ClmoV3fHxzfmRifYGwwp+Qb2hecW5jfZCSk390cHN/gXFvdXK10p2MbWNic3Zmi5yXgG6Dd3KHh3dzaXiy05F+cGRlbHdff52slYR7eHR/fVxmcn6px46CbWRgd39hb5KcmIl3bWt0enVvcn2xzZqEaGJjfYZmhZyhmIJ2bmhzd3JqbnavyZqJaWZie4NllKuof3p9cGp1cXVzbm+rw52MbGdkcndphpeqqIl1c21udnpvaGmqxpR/bWdldXhskI+tqJN6cWxrdH98a2WnxYd4cGdkdXllmZuejIx4dG5pd4B5b2utzZV9cGhlaG5phJSVjIN2aG1tdoJ9aXC31ZiAcWpvcHNveJSnnHx7c25yeHxzam6yz5V/cGdscHNshZ2fmY58bnBrdXx0Z2+tzpV9dGplcHBprpt7god0dntvb3V1dHiy0JF8cGpnb3NnlJexmHttcHh3dG9ncnivyopzcGxnc3psm6CnpHpzbnFscm9zcH2uw4t4amhkcntq","stats":{"stats":[{"key":"A","n":16,"good":15,"bad":0},{"key":"W","n":14,"good":12,"bad":0},{"key":"D","n":13,"good":13,"bad":0}],"right":40,"wrong":0,"skip":3}};
+function decodePrototypes(raw){
+ const a=Uint8Array.from(atob(raw),ch=>ch.charCodeAt(0)),ret=[];
+ if(a.length!==3*18*58)throw Error('Invalid profile');
+ for(let k=0;k<3;k++){
+  const v=[],idx=[];
+  let norm=0;
+  for(let f=6;f<24;f++)for(let j=6;j<64;j++){
+   const x=a[(k*18+f-6)*58+j-6];
+   if(x){v.push(x);norm+=x*x;idx.push(f*64+j)}
+  }
+  ret.push({key:toneKeys[k],idx:Int32Array.from(idx),vec:Float32Array.from(v,e=>e/Math.sqrt(norm))})
+ }
+ return ret
+}
+function profileRank(patch,templates,span=2){
+ if(!patch||!templates)return null;
+ const x=new Float32Array(1728),energies=new Float32Array(28);
+ for(let f=0;f<27;f++){
+  let s=0;
+  for(let b=6;b<64;b++){
+   const i=f*64+b;const v=patch.spec[i]?Math.pow(patch.spec[i],.70):0;
+   x[i]=v;s+=v*v
+  }
+  energies[f+1]=energies[f]+s
+ }
+ const scores=templates.map(({key,idx,vec})=>{
+  let best=0,delta=0;
+  for(let d=-span;d<=span;d++){
+   let dot=0;
+   for(let i=0;i<idx.length;i++)dot+=x[idx[i]+d*64]*vec[i];
+   const q=dot/Math.sqrt(Math.max(1e-12,energies[24+d]-energies[6+d]));
+   if(q>best){best=q;delta=d}
+  }
+  return {key,score:best,delta}
+ }).sort((a,b)=>b.score-a.score);
+ const {key,score,delta}=scores[0],gap=score-scores[1].score;
+ return {key:score>=.535&&gap>=.10?key:'?',score,gap,delta}
+}
+const builtIn=profile?{ok:true,templates:decodePrototypes(profile.tones),...profile.stats}:null;
+// Match accompaniment in the gap before the demonstration. Neither the
+// response keys nor the direction of the reference video enter the clock.
+function musicFrame(block,start,rate,head=0){
+ const n=block.length;
+ const a=new Float32Array(256),b=new Float32Array(64),out=new Float32Array(24);
+ for(let i=0;i<256;i++){
+  const lo=Math.round(start+i*rate/12000),hi=Math.round(start+(i+1)*rate/12000);
+  for(let j=lo;j<hi;j++)a[i]+=block[wrap(head+j,n)];
+  a[i]/=hi-lo
+ }
+ toneFFT(a,0,b,0);
+ let avg=0,sq=0;
+ for(let k=0;k<24;k++){
+  const j=k<16?k:16+3*(k-16);
+  out[k]=Math.sqrt(k<16?b[j]:(b[j]+b[j+1]+b[j+2])/3);
+  avg+=out[k]/24
+ }
+ for(let k=0;k<24;k++){out[k]-=avg;sq+=out[k]*out[k]}
+ const norm=Math.sqrt(sq)||1;
+ for(let k=0;k<24;k++)out[k]/=norm;
+ return out
+}
+// Columns from quiet parts of each measure. Each column spans ~21 ms.
+const frameTimes=Array.from({length:27},(_,i)=>-.63+i*.02);
+function musicPattern(x,sr,t){
+ return frameTimes.flatMap(dt=>Array.from(musicFrame(x,(t+dt)*sr,sr)))
+}
+function decodeClock(raw){
+ const a=Float32Array.from(atob(raw),v=>(v.charCodeAt(0)-128)/126);
+ return pattern.map((_,i)=>a.subarray(i*648,(i+1)*648))
+}
+const intro=decodeClock("tbKTu6t7e3Vxe5CGdnxtcnZvbWx0Z2ditK6nvqR+e3hqfYt9cnducm5tdm51a2dojYK2zKuDfX19hZOKdnVnaWlpf3VvaWpmhKm8speWlYZ1Wm9wVHSGjnRodHpldWyBwcCpn4SFeYJ4hYmCe3d2d3doZmZrZWZs25ikqoCQiXx4cX5yd3x9enFvcG1sZ2hu3aiYoJV8gIF9e3h2fYF0bHFpbHFvamxw17Cgi5CPimuDf3ZvgIJ0c3FudXRnaWppzbCqoHuMiXuFiIF5fH1ocmpsa21qa2ZroMG+qI+HhXaBhIF8d3pvdnpsa2VkaWNqn5G8qpiJmo2IlJF8cW5udIBlb2FcYF1pyoWjbXCck4OVjIx5h4eMk3VjZ2lgX2Bmpr61nIiUlYR+foCCfnt2dnJnc2VnXl5fxaejnnKVlod7kY54fIJ2anlmcG1qYF1eunGylXyok4qdfYuId4V7c31jZW1pX1lilrq8mYaYlI2Nioh4cIBxZHlpZW1lZGBkwcKVjoecl4xshIR7cYN0aXFoaHNsamJoqaPBkI+rjI6LdW57bYp7a3JtanJgZ1xrrLe0oo2PlJiNdXhtaGFud29vdnBtaWRsdWx7gnh5cnx3otHGi3uFg3N1e3Vsa2hvnH+VinCBd4F6l8nBinhxbnJtb21sZ2hppm6oopp/iZKDlKWijoZtZXZmYGdlYl5kr6miu51/eIqNiohrgIVrY3FndGllZWJrsKO7uY56eYqAbISEgYpxbGxoeGtrZWZlq56YfYtYh4t8koVfg6iqmoFicWJwYV9llKzBtp2FhIOGbYV9gINocW9pc2tlY2dpm6fBv41zeYiGiop4eoFxaW1ocWppaGxl")[0];
+const clocks=profile?.clock?decodeClock(profile.clock):null;
+// Compare the motion within a beat as well as its spectrum. This reduces
+// the influence of a constant background and separates similar measures.
+function clockStats(x,n){
+ const mean=new Float64Array(24);
+ let power=0;
+ for(let k=0;k<x.length;k++){mean[k%24]+=x[k]/n;power+=x[k]*x[k]}
+ for(const m of mean)power-=n*m*m;
+ return {mean,power,x}
+}
+const prepareMarks=(tracks,lead)=>[...tracks,...(lead?[lead]:[])].map((x,i)=>({
+ row:i%pattern.length,lead:i===pattern.length?.80:0,
+ full:clockStats(x,27),tail:clockStats(x.slice(-11*24),11)
+}));
+let landmarks=prepareMarks(clocks,intro);
+const original={page:1,bpm:110,pattern,clock:profile.clock,intro};
+let useGaps=true;
+function useTrack(track){
+ B=60/track.bpm;HALF=4*B;STEP=B/4;pattern=track.pattern;
+ useGaps=track===original;
+ const lead=useGaps?intro:track.intro?decodeClock(track.intro)[0]:null;
+ landmarks=prepareMarks(useGaps?clocks:decodeClock(track.clock),lead)
+}
+function matchFrame(bins,short){
+ const n=short?11:27;
+ if(bins.length<4*(n-1)+1)return null;
+ const buf=new Float32Array(n*24);
+ for(let k=0;k<n;k++)buf.set(bins[bins.length-1-(n-1-k)*4],k*24);
+ const live=clockStats(buf,n);
+ if(live.power<.035*n)return null;
+ let high=-1,runner=-1,best=null;
+ for(const mark of landmarks){
+  if(short&&mark.lead)continue;
+  const ref=short?mark.tail:mark.full;
+  let dot=0,base=0;
+  for(let i=0;i<buf.length;i++)dot+=buf[i]*ref.x[i];
+  for(let i=0;i<24;i++)base+=live.mean[i]*ref.mean[i];
+  const raw=dot/n,change=(dot-n*base)/Math.sqrt(live.power*ref.power);
+  const score=.4*raw+.6*change;
+  if(score>high){
+   runner=high;high=score;best={row:mark.row,lead:mark.lead,raw,change,score}
+  }else runner=Math.max(runner,score)
+ }
+ if(!best)return null;
+ best.gap=high-runner;
+ return best
+}
+function syncClock(f,m,t,why){
+ const zero=m.at-m.row*2*HALF;
+ if(f.zero!==null&&Math.abs(f.zero-zero)>.022){
+  // Repeated accompaniment can look like another row mid-response.
+  // Protect the current phrase on drafts, until silence or a full cycle without agreement.
+  if(!useGaps&&t-f.lastMatch<2*HALF-.15&&
+     !(m.row===f.clockPeak?.row&&m.score>f.clockPeak.score&&Math.abs(m.at-f.clockPeak.at)<.55))return;
+  // An unambiguous new landmark can recover immediately after seeking.
+  if(useGaps){
+   if(m.score<.78||m.gap<.16||Math.abs(f.zero-zero)<.12)return;
+  }else if(m.score<.89||m.gap<.105)return;
+  f.sent.clear();f.done.clear();f.clockPeak=null
+ }
+ if(f.clockPeak&&Math.abs(m.at-f.clockPeak.at)<.55&&m.score<=f.clockPeak.score)return;
+ f.clockPeak=m;f.zero=zero;f.quality=3;f.why=why;f.lastMatch=t;
+ f.pending=[]
+}
+function considerClock(f,m,stamp,t,short){
+ if(!m)return;
+ m.at=stamp+.11+m.lead;
+ if(!short&&(useGaps||m.score>.89)&&m.raw>=.72&&m.change>=.56&&m.score>=.69&&m.gap>=.105){
+  syncClock(f,m,t,'music');return
+ }
+ if(f.zero!==null||m.lead||m.raw<(short?.67:.56)||m.change<(short?.45:.30)||m.gap<(short?.10:.07))return;
+ // A clipped lead-in alone cannot trigger a key. Wait for the measured
+ // onset pattern of this phrase, without assuming anything about direction.
+ const i=f.pending.findIndex(p=>p.row===m.row&&Math.abs(p.at-m.at)<.095);
+ if(i===-1){if(f.pending.length<16)f.pending.push(m)}
+ else if(f.pending[i].score<m.score)f.pending[i]=m
+}
+function checkCues(f,t){
+ for(const m of f.pending.slice()){
+  const slots=pattern[m.row],begin=m.at;
+  if(slots.length<3){f.pending.splice(f.pending.indexOf(m),1);continue}
+  if(t<begin+slots[2]*STEP+.215)continue;
+  f.pending.splice(f.pending.indexOf(m),1);
+  if(t>begin+HALF-B)continue;
+  const shifts=[];
+  for(const j of slots.slice(0,3)){
+   const r=profileRank(f.ear.patch(begin+j*STEP),f.model.templates);
+   if(!valid(r?.key)||r.score<.565)break;
+   shifts.push(r.delta)
+  }
+  if(shifts.length!==3||Math.max(...shifts)-Math.min(...shifts)>2)continue;
+  m.at+=shifts.sort((a,b)=>a-b)[1]*.01;
+  syncClock(f,m,t,'cues');break
+ }
+}
+// A second, sliding alignment uses the spaces BETWEEN the cues. For
+// each timing pattern compare all matching measures and nearby offsets.
+// It can still find the current demonstration with no recorded lead-in.
+const gapData=Float32Array.from(atob("sMC7n2x7goOCfImPe2V1enx1a2lrZ2dov7umqnlvcX97eYyUf2h5gIF4aGlkamtnrMW9pIR6e3Zsd3mIfWp5gn96aWpobm5puLOqs413cHZ6fHuLe2uDi4R7ZGlmY2Noqbi3rYx0c3R5a4mQemqEjYF3ZmpsZGRmurWhs4xmbHR3foqNemiEj311aW1saWpin5rEu4Z+f2ZzdoaEbmiNlXJtbotpamhhl6fFuYWCgGxveIiCaHCRk3JraoBqZ2llibDLtIOHg29wdneEeG+PlXJpaXhpa2xlnojBsn2NkXx3eYuPcWePn3lnaG5jZGFgkpzJr3iIhXJ1d4WNemaToXdpY3hpZmVimZe5sHORk29wb3SEeWqdq3tuZX5oYmdiqqW9toN3hY92e4VzgoRhZIh7aWR6YWVr0rCpnoB0dn5zdoRuhYt0bYR6bGt4aGZnysqlgId4fYB7eYJ0gIZ3cHx4Z2lxaWptoLTEoYN6hH5uepWOfIRzgn12ZGpbWmRuwr+5l3x7d4J7dn9zgIBpdnx7ZmpwZmp1sMq6cHN7gIuEf4p9hYNrXn59b2xzZWdyjbjCrYKBe4SCgJqIcXZ3iHJea2NnaGhphaXHtHyHiIRwdZyQbICDinNhbmRlZ2VtcrGonaeThY54eZSFeYiTlnBbb2FlXllisrG0ppiPfoB6dIJ3bH2KiXFxaGRpX2BmxZurj4yPlJOBboWBeHyIj3NrZ2BjW11kwbKtkGSafYx/dIZ5dnmJk3NicmxsZGBroLq2qZ+ZjX2Ad21kaWZ8gGtya21zaWt1la+4s56WkYN+eGNuZGyDjnBtbG5vaGZtuK+ptZaJhntxeG1ubGeHlHJsZ3Nvamtvt7atsJOHimd0e25ncXKHj3Zva3BqbG1tpLS7t5iDfXyAfndza2l7iHVxa25rZmdrnKW3uJyLh4GEe3l5aWWJlXVsZWViaGhmf6HGt4hzc2ZydIyciWiEj3JtbJJkamtnkarHsoF8fWtxcIaYg2aBiGtubZJka21ilrTHrnKAf25ycYWbi2tybm9vc45nb29nrJi/r2WPkm1wcYqWfmmBiWxxaItmaWdjtay6rXSJiXVzZnd/cmeGkXFtboxpaWxmuqy7r3+HinJvcHJ4cWN9hXBxa41tcXFlkat3u6iIkZmAfZeDa3p+gYBrZGV6YU5gy7arq4p+dnp5eIJ4cnh3dXhvbWl2bmRtyL+epo6DfY2AcX92cHRsbXhvdGt2amlqyaWrppx9dH15dI2Jc4J0b3h0cWRpX2JyvLyyppSBe4h6d35wdX11cHVyc2ppZ2dpvbugn52NeIWGfIh9d39wcHdzbWNmZmBfnLGSxp6Jc5SEc4B0f499YXZvbGd8YVtmlqO+vJWFe5mJaX9/e4B5Z3Vvb2R3X19prZCsv62Ef4+Ic397bnRtaXx3c2Z6Y2Bht66WtKxwgJOKaHmAeG5tcoJzcmR2ZWVmyJetuZV8d4d8d4WCbXB0cHx2cmdyZWdoypCXv5yNhYR8doJ9cnd3bXpxdmh0Y2Biq3+6u5WLh2p2fYyVfWeEjm1jcHJkaGZjop2otpeVi2l6eoOYgmeKlG9gcGtkXF9kpYywpYShm254fJGdg2mJkGtfa29dYGBiqaiqkZuqmm9/fIiZgWNxemtlbXdeZWRhssCrnnqUkG16fISPfWqAh25raW9lZmVjk6K0tpWMg2l9epOjiGZ/hWlpZ25kYWFpmru4qYl5fXB4d5SkjGhzdW1tamxnaGhvoofAs4qDfnRriJuehHB+iWpibmdrXl13oa7FpXp9eWJ7k46ThW55d2Rmd21tZGCEobXDrIiBc219fY+SgnhqdGtrcGxqZGR6mrbBtId8cGh0jJmGdH95c2hxdWpsampsoJ63rpqDb210lKmVd3ptcGVrcGlxZGFxw7yrpZWAbG9ueIOBfXl1gHVveGtqZmhwxaWZrJqWf3xufZmEbHVuY4BvcmdoZ2Nynq2Pr7udd4mAeZSHaHBsZ3lwcWZuYWJuobqcpZ6tcIxpgZB/d4F1c21vbmRhX2J0ua6Pta2UcoKBdoR5eoByZXBxcGplYmRzqrqnqaCRen94hJWEdX5yYWtrcG5jYmFtpL6Sp52TeHp7jqGMeoF2a21qa2xfX2FkuZ27rJWHgoOOg3yCeXZweHZraWZiYGBqxn6rqYWFe3qJk5iYbYhvW3J0aXddZ2Vxg7OdqaeFgIKHmnaXlIlyXG12b3NdWVlof5icoamTfJWmnpiUY4RfX2d4aWpqYmdj2bCOeouKbYiIlnSDhIR4aHV9am9nZmporcCfpXmQjHFucpWfhm13fG1ua3RlY2Rnn8PApYGJhHV0comVenRzdGpyb2dmbGlvqqK/pYB4hXdmi5qUgmiEinRtb2xdY19orbvBpW5/hHZzi5J/emx2eW1mcW5tZ2d6qaa9uIl0a2t3kpt2e3x7fm1mcW1yZ2ZymrLAtI9rfHRyhZmMcH96d2hmdGxtZ2Zxm5W/uJJ0cmhvjJ6WhH94cGVod25pYmKAobDCsYp1dW1vgpaOfX54dmdtenBlYmJ4sLPAs3x8fW9we46CdHx3eGx1em9tZGRtjKzKuG50aWp3kZqGdHpzg3B1eHRsZ2d5m6TIsnmCh3FzjKCPbG9yeG5zcXBrZWRrq7bAq3p7emxsiJuLcnZ3dWxsb290aGV0r7erp49/foN7jqGKcXN0b29qb2liZWJmqseOqaGFgYR2fZd+enh7e2plaWVeZmVywpubuJxydYB/dpmScm9ufX1yaHRmY11wtm2rr4SjpGJ7hZh9cHCDhWtkc3liaGlqr6OPnH+anH9thaSWbGuMk2phdXpZXFxieZKanY2lp4l7haiYa2yOlW5hbnVVWl1il6mum4iqpG14hZN4aWmMk3dnZ2hdZWNokKaXe4qxtIxxhKCLYXGIjXNlcGhgYF9pdJmuk4q0tIp5jJqAY3N9fm9md3deX2FlvLCdg4Copm19dpKTfHZ0bmxrc3FnY2Rko6Khg4OlpIVwf6WnhW5ze2poZHBhY2JdppOvoXeZm4Bwep6nimV7gWpjb3NdYmFjyqaThn9xf3t3fHpqanips354ZXBqZ2hzi66vpoh8emh6enR0b3CouYVxYGRva2Z1s6utrIt8fn56dGxtZnCZp31vY2ZrbG1vrq+oqId0cH96cnFwaHWjroBwaWlwaWlpna+4n4h/d4mBbWpsaXairH9wZGtoaWdwpLe6m4Byg4+EbW5uZXSbpHttZG9saWpvprC/sJB0gY9/dHNpam6KlHVtaWpqbGtsm7e+r4xvdIB2bXJubW+Vn391bG1qa21uhaa/tZF3cnhyc3BubHahrIB0a2lpbm5yn7/HqIh+e4WAcHV5bnB7i3x0aW1oamhrlKK/ooZzipKJcWtycmyfq39sZW1nZWVmqb26o4p7gIV3b3Z7b22Pl3hva25oZmRp1Xmpk2lrfYmFhoyBaHCGqIRsbmFqbXJ2qr2QgYGAfnBleINzZXCfwolrcGNqc3xy2a6PeHtzcnFyfoBucXiPrIl9cmxub29vzbmXkoRveHpwaXp5fYWUoHZ2b2Jla3Nrv4+uqoVrfYBwcHt2bHWSsYR8bmdmaHVfyraIl45wd4B/bXx2bHCSrIN0bGljaXBtxKKksJx5bX1yY353bHSJmYB1b2liaHZusL+7ro50dn+Benh3en9za3V3bGhnZ3NwwL2op5RydXt7eHBocHKAknx2bWVjbHl1y6CPlId2dnB3fnduaXCeuopubGlsanVvtMigoZdydnN3d3xzeXl/modyZWVoanJkwcOZoYlzc390c3hwa3KJooF0bXBpbWxojMmlooJ9f36AdXeCdVmOr4N4cWRnaWxhxbKenGaAfWt1enh/d2WVq4FubG1pbHRtwbubnnd/g3qBfYCKd2GFn3xzaWhiX2lppK+fpnmGiHNyfoGOeGKXtH9tZmJdZHFilLK0q3N/fW17dnuGd2KWtIVzaGpkaHBnoLO1pnB/fnJzeH2FcmuUrod6a2RiZmZns7y6oW57dnN9d3qEeW2HmoBwamllaHFpuL+1oHp1d29zeHeEeWeLmnh2cWtnaG5rqL2+p391dHF8en2CdGeHmH91ampmanNkq8G8n3h3cnR3fGx5c2eIn4V1bWtrbXNsqry8n4F+dHd6enp9cmeGooJvZ2plZnNoqMGxq4h2cGpyc36FdWyGoIJzamhnaXRpx7yZg3KFiX9zfHpvYnSQqoB7amdna21v1LONg4uDf2x8dXRuY3SPq4FydWxrbHJx1Y+zo4R0aWpye4V8bnF8l4d+cWlpbnNypsCliIhrcGpneYp/a22YtYx6cWdkZ3dxy6qajn9id3x2dX52b3GVtIl3cmlkbG1xyrCbk4Bqdn5ydXdrcXiYroh1cmtoanFovb2jjXxreYR/eHx1bWqTrIRycGljZ2xtwJKZgIhrdop1doh+doOXwYx3aV9gZm5hvLOdknxleIZ/cIF8dHaXsYR3bWNdZmtora+sn4hve4F1b4F4aGyWs4lubWZjaGtsqaa6lIJ7W3x4dYl5aXePt4lycWRjZHdqnqORkpN+e3x0dYh4ZGWgzZJuaWVoYnNrkpa3upd/hm1ogo+HeG6LqHdsZ2ZvY2NgrYilsaSJd11qfISJdHSLrH9/a2RfYmJykKGhj5p9gm5aepWSdWSev4l2bmphY2FqlJCLk5h4fX2Df39ydmWz0IZsbXFlZWJml52fuLCJfHZteaGVXnCLi3BpbmxjYWRwgZygzbR9eHWCc4p9aHOMmW9pcHBpa2Ruh2ulwrGJfnZscYuMf2aXqHVyY25qbWhrwKGvqJeJfX5YhY6Ec2h8iXVza2hmaGdszZahfZOLiW5xc3t7dm2drntvbm1na2BpnaSzq52IeGJ5fIl+ZmSSp397Y2tmZGJud5++w5yDimx6gIJqbXCTlWt7cm9samhj3bqHj4t+dnB3e4OAcmuDjHt1b250aW5q"),v=>(v.charCodeAt(0)-128)/126);
+const gapOffsets=[
+ [46,50,54,58,62,66,128,132,136,140,144,148],
+ Array.from({length:12},(_,i)=>56+i*8),
+ Array.from({length:12},(_,i)=>104+i*4),
+ Array.from({length:12},(_,i)=>3+i*8)
+];
+const gapGroups=gapOffsets.map((offsets,k)=>{
+ const ids=[[0,1,2,3],[4,5,12],[6,7],[8,9,10,11]][k];
+ const refs=ids.map(row=>({row,...clockStats(gapData.subarray(row*288,row*288+288),12)}));
+ return {offsets,refs,span:offsets.at(-1)}
+});
+function seekPattern(f,stamp){
+ const bins=f.bins;
+ for(const {offsets,refs,span} of gapGroups){
+  const start=bins.length-1-span;
+  if(start+offsets[0]<0)continue;
+  const at=stamp-span*.005;
+  if(f.zero!==null){
+   // Keep the current measure and both neighbors available when timing slips.
+   const predicted=Math.round((at-f.zero)/(2*HALF));
+   if(!refs.some(r=>Math.abs(r.row-predicted)<=1)||Math.abs(at-f.zero-predicted*2*HALF)>.28)continue;
+  }
+  const data=new Float32Array(288);
+  for(let j=0;j<12;j++)data.set(bins[start+offsets[j]],24*j);
+  const live=clockStats(data,12);
+  if(live.power<.4)continue;
+  let best=null,second=0;
+  for(const ref of refs){
+   let dot=0,base=0;
+   for(let j=0;j<288;j++)dot+=data[j]*ref.x[j];
+   for(let j=0;j<24;j++)base+=live.mean[j]*ref.mean[j];
+   const raw=dot/12,dyn=(dot-12*base)/Math.sqrt(live.power*ref.power);
+   const score=.4*raw+.6*dyn;
+   if(!best||score>best.score){second=best?.score??0;best={score,raw,at,row:ref.row}}
+   else second=Math.max(score,second)
+  }
+  best.gap=best.score-second;
+  if(best.raw<.70||best.score<.64||best.gap<.105)continue;
+  const old=f.patternPeaks.findIndex(m=>m.row===best.row&&Math.abs(m.at-at)<.095);
+  if(old<0){if(f.patternPeaks.length<16)f.patternPeaks.push(best)}
+  else if(best.score>f.patternPeaks[old].score)f.patternPeaks[old]=best
+ }
+}
+function verifyPattern(f,t){
+ for(const m of f.patternPeaks.slice()){
+  const slots=pattern[m.row],late=m.at+slots[0]*STEP-.077<f.since;
+  const first=late?1:0,last=Math.min(first+2,slots.length-1);
+  if(t<m.at+slots[last]*STEP+.215)continue;
+  f.patternPeaks.splice(f.patternPeaks.indexOf(m),1);
+  if(t>=m.at+HALF-B)continue;
+  const shift=f.zero===null?Infinity:Math.abs(m.at-2*m.row*HALF-f.zero);
+  if(shift<.007)continue;
+  // Check heard notes and rests. Never use the reference key sequence.
+  let total=0,hits=0,misses=0;
+  for(let j=slots[first];j<=slots[last];j++){
+   const rank=profileRank(f.ear.patch(m.at+j*STEP),f.model.templates);
+   if(slots.includes(j)){
+    if(valid(rank?.key)&&rank.score>=.56){total+=rank.score;hits++}
+   }else if(valid(rank?.key)&&rank.score>.69)misses++
+  }
+  if(hits<3||misses||total/3<.65)continue;
+  if(f.zero!==null){
+   if(m.score<.76||m.gap<.15)continue;
+   // Retire the old row's cached predictions before recomputing the
+   // corrected demonstration, even when the offset is just one beat.
+   f.sent.clear();f.done.clear();f.clockPeak=null
+  }
+  f.zero=null;syncClock(f,m,t,'pattern');f.patternPeaks=[];return
+ }
+}
+function hearClock(f,t){
+ const ear=f.ear;
+ if(!clocks)return;
+ const oldest=ear.end-ear.have/ear.sr;
+ if(!f.bins||f.scanAt<t-.5||f.scanAt<oldest-.001){
+  f.bins=[];f.pending=[];f.patternPeaks=[];f.scanAt=Math.max(oldest,ear.end-.65,f.since-.015)
+ }
+ while(f.scanAt<ear.end-.022){
+  const stamp=f.scanAt;f.scanAt+=.005;
+  if(stamp<oldest)continue;
+  const frame=musicFrame(ear.block,(stamp-ear.end)*ear.sr,ear.sr,ear.head);
+  f.bins.push(frame);
+  if(f.bins.length>161)f.bins.shift();
+  considerClock(f,matchFrame(f.bins,false),stamp,t,false);
+  if(f.zero===null&&stamp-f.since<.60)considerClock(f,matchFrame(f.bins,true),stamp,t,true)
+  if(useGaps)seekPattern(f,stamp)
+ }
+ if(f.zero===null&&f.pending.length)checkCues(f,t)
+ if(f.patternPeaks.length)verifyPattern(f,t)
+}
+
+// A phrase consists of a four-beat demonstration followed by four beats
+// of response. Agreeing observations update phase, never the printed keys.
+class Follow {
+ constructor(ear,model=builtIn){
+  this.ear=ear;this.model=model;
+  this.version=0;this.reset();this.beat0=0;this.skill=0;this.resumeRow=null;this.resumeZero=null
+ }
+ reset(){
+  this.zero=null;this.quality=0;this.why='';this.railHits=[];this.audioHits=[];this.lampHits=[];
+  this.bins=null;this.clockPeak=null;this.pending=[];this.patternPeaks=[];this.since=null;
+  this.sent=new Map();this.visual=new Map();this.done=new Set();this.snap=null;
+  this.lastSweep=-1;this.lastMatch=-1;this.lastLamp=-1;this.blocked=false;
+  this.nextPatch=Math.max(.08,this.ear.end-.5);this.silent=false;this.version++
+ }
+ step(t){
+  const e=this.ear;
+  if(t-e.lastSound>.52){
+   if(!this.silent){
+    if(this.zero!==null){
+     this.resumeZero=this.zero;
+     this.resumeRow=Math.max(0,Math.min(pattern.length-1,Math.floor((t-.5-this.zero)/(2*HALF))));
+    }
+    this.reset();this.silent=true
+   }
+   return
+  }
+  this.silent=false;
+  this.since??=Math.max(e.first||0,t-.04);
+  if(this.zero===null&&t-(this.phaseTime||-1)>.15){
+   this.phaseTime=t;
+   const ph=e.phase();
+   if(ph!==null)this.beat0=ph;
+   else if(Number.isFinite(e.first))this.beat0=e.first
+  }
+  hearClock(this,t);
+  if(this.zero===null)return;
+  const elapsed=t-this.zero;
+  if(elapsed>2*pattern.length*HALF+.05){this.reset();return}
+  if(this.quality>=2&&t-this.lastMatch>2*HALF+1.45){this.reset();return}
+  if(this.quality<2)return;
+  const row=Math.floor(elapsed/(2*HALF));
+  if(row<0||row>=pattern.length)return;
+  const begin=this.zero+2*row*HALF;
+  for(const j of pattern[row]){
+   const time=begin+j*STEP,id=row*16+j;
+   if(t<time+.214)continue;
+   if(!this.done.has(id)&&time+.21<=e.end&&t<begin+HALF){
+    const patch=e.patch(time,begin+HALF-.04),res=profileRank(patch,this.model.templates);
+    this.done.add(id);
+    if(valid(res?.key)){
+
+     this.sent.set(id,{key:res.key,source:'sound',at:t});
+     if(res.score>=.60&&res.gap>=.11)this.lastMatch=t
+    }
+   }
+  }
+ }
+ view(t){
+  const idle={phase:'beat',head:'自动校准',cards:[],row:-1,progress:0,beat:wrap(t-(this.zero??this.beat0),B)/B,light:-1,source:'',count:0};
+  if(t-this.ear.lastSound>.52)return {...idle,head:'等待回放原声'};
+  if(this.zero===null||this.quality<2)return idle;
+  if(t<this.zero)return {...idle,phase:'listen',row:0,head:'已对齐',source:'即将开始'};
+  const elapsed=t-this.zero,row=Math.floor(elapsed/(2*HALF));
+  if(row<0||row>=pattern.length)return idle;
+  // The last beat previews this phrase in place. The response clock and
+  // the five millisecond start guard are identical to the previous player.
+  const part=elapsed-row*2*HALF,clock=part-HALF;
+  if(clock < -B-1e-8)return {...idle,row,phase:'listen',head:'听示范',
+   progress:part/(HALF-B),source:'不用按键'};
+  const cards=[];
+  for(const j of pattern[row]){
+   const hit=this.sent.get(row*16+j);
+   cards.push(valid(hit?.key)&&hit.at<=t?{...hit,slot:j}:{slot:j,key:null})
+  }
+  const count=cards.filter(hit=>valid(hit.key)).length;
+  if(!count)return {...idle,row,head:'只报拍',source:'方向未确认'};
+  const common={...idle,row,cards,count,source:'第 '+(row+1)+' / '+pattern.length+' 句',
+   firstRest:cards[0].slot>0,position:clock/STEP};
+  if(clock<.005)return {...common,phase:'ready',head:'预读',
+   progress:Math.min(1,1+clock/B),remaining:Math.max(0,-clock)};
+  const light=cards.findIndex((hit,i)=>{
+   if(!valid(hit.key))return false;
+   const elapsed=clock-hit.slot*STEP;
+   const next=cards[i+1];
+   const width=next?(next.slot-hit.slot)*STEP*.69:.18;
+   return elapsed>=0&&elapsed<Math.min(.18,width,STEP*1.17)
+  });
+  return {...common,head:'轮到你',phase:'play',progress:clock/HALF,light};
+ }
+}
+// The P1 detector proposes demonstration cues. Do not carry any inferred direction into a chart.
+function detectCues(x,templates) {
+ const hits=[];
+ for(let i=10;i<x.length/120-21;i+=3){
+  const r=profileRank(tonePatch([x],12000,i/100,x.length/12000),templates);
+  if(!r||r.score<.525||r.gap<.085)continue;
+  const hit={t:(i+r.delta)/100,w:Math.min(1,(r.score-.45)*4)*Math.min(1,r.gap/.15)};
+  // Suppress weak echoes immediately after stronger cues on a neighboring slot.
+  const last=hits.at(-1);
+  if(last&&hit.t-last.t<.165&&hit.w<.45*last.w)continue;
+  if(!last||hit.t-last.t>.078)hits.push(hit);
+  else if(hit.w>last.w)hits[hits.length-1]=hit;
+ }
+ return hits
+}
+function inferChart(hits,duration) {
+ if(hits.length<12)throw Error('示范音太少，暂不生成谱面。请检查音源和播放速度。');
+ const total=hits.reduce((n,h)=>n+h.w,0),fits=[];
+ // Estimate integer BPM and 16th-note phase before locating the four-beat demonstration.
+ for(let bpm=60;bpm<=210;bpm++){
+  const step=15/bpm;
+  let x=0,y=0;
+  for(const h of hits){
+   const a=2*Math.PI*h.t/step;
+   x+=h.w*Math.cos(a);y+=h.w*Math.sin(a)
+  }
+  const r=Math.hypot(x,y)/total;
+  if(r<.37)continue;
+  const phase=Math.atan2(y,x)/(2*Math.PI)*step;
+  const snaps=hits.map(h=>{
+   const k=Math.round((h.t-phase)/step);
+   return {k,w:h.w,err:h.t-phase-k*step};
+  }).filter(h=>Math.abs(h.err)<Math.min(.035,.27*step));
+  for(let offset=0;offset<32;offset++){
+   const bins=new Map();let inside=0,weight=0;
+   for(const {k,w} of snaps){
+    const j=wrap(k-offset,32);if(j>=16||j*step+.255>=16*step)continue;
+    const row=Math.floor((k-offset)/32);
+    if(!bins.has(row))bins.set(row,new Set());
+    bins.get(row).add(j);inside+=w;
+    weight+=w*(1+(j===0?.24:0)+(j%4===0?.15:j%2===0?.08:0));
+   }
+   if(inside<.62*total)continue;
+   const ids=[...bins.keys()].filter(i=>bins.get(i).size>=2).sort((a,b)=>a-b);
+   if(ids.length<3)continue;
+   const lo=ids[0],hi=ids.at(-1),count=hi-lo+1;
+   if(count>48||count<4||ids.length/count<.8)continue;
+   const zero=phase+(lo*32+offset)*step;
+   if(zero<.66||zero+(count-1)*32*step+16*step>duration+.03)continue;
+   const pattern=Array.from({length:count},(_,i)=>[...bins.get(lo+i)||[]].sort((a,b)=>a-b));
+   if(pattern.some(row=>!row.length||row.length>8))continue;
+   const fit=weight/total+.33*r+.18*ids.length/count;
+   fits.push({bpm,zero,pattern,fit,coverage:inside/total});
+  }
+ }
+ if(!fits.length)throw Error('没找到稳定的四拍示范与应答结构，保留为待核对。');
+ return fits.sort((a,b)=>b.fit-a.fit)[0];
+}
+function quantize(values){
+ const bytes=Uint8Array.from(values,v=>Math.max(0,Math.min(255,Math.round(128+126*v))));
+ let s='';for(const b of bytes)s+=String.fromCharCode(b);
+ return btoa(s)
+}
+function makeDraft(x,page,templates){
+ const h=detectCues(x,templates),fit=inferChart(h,x.length/12000);
+ const {bpm,zero,pattern}=fit,period=480/bpm;
+ const features=pattern.flatMap((_,i)=>musicPattern(x,12000,zero+i*period));
+ const clock=quantize(features);
+ const intro=zero>=1.44?quantize(musicPattern(x,12000,zero-.80)):null;
+ return validateDraft({page,cid:parts[page-1].cid,bpm,zero:+zero.toFixed(4),pattern,clock,intro})
+}
+function validateDraft(obj){
+ const {page,cid,bpm,zero,pattern,clock,intro}=obj;
+ if(!Number.isInteger(page)||page<1||page>parts.length||parts[page-1].cid!==cid||
+   !Number.isInteger(bpm)||bpm<60||bpm>210||!Number.isFinite(zero)||zero<.64||
+   !Array.isArray(pattern)||pattern.length<4||pattern.length>48||
+   zero+(pattern.length-.5)*480/bpm>parts[page-1].duration+12||
+   !pattern.every(row=>Array.isArray(row)&&row.length>=1&&row.length<=8&&
+      row.every((j,i)=>Number.isInteger(j)&&j>=0&&j<16&&j*15/bpm+.25<240/bpm&&(!i||row[i-1]<j))))throw Error('曲目身份、时长或谱面格式不一致');
+ const check=(s,n)=>typeof s==='string'&&s.length===n*4/3&&/^[A-Za-z0-9+/]+$/.test(s)&&
+   !/^(.)\1+$/.test(s);
+ if(!check(clock,648*pattern.length)||!(intro===null||check(intro,648)))throw Error('伴奏特征缺失或长度错误');
+ return {page,cid,bpm,zero,pattern,clock,intro}
+}
+
+</script>
+<script id="controls">
+'use strict';
+const $=id=>document.getElementById(id);
+const sourcePanel=document.querySelector('.stage');
+let live=null,pop=null,anim;
+function load(){
+ setSong(selected);
+ const {stats,right,wrong,skip}=builtIn;
+ $('report').textContent=right+' / '+(right+skip+wrong)+' 认对，'+skip+' 留空，'+wrong+' 认错';
+ $('results').innerHTML=stats.map(s=>'<tr><td>'+icons[s.key]+' '+s.key+'</td><td>'+s.good+'</td><td>'+(s.n-s.good-s.bad)+'</td><td>'+s.bad+'</td></tr>').join('');
+}
+function note(s=''){$('msg').textContent=s;$('msg').hidden=!s}
+const waitView=()=>({phase:'beat',head:live?'等待回放原声':'准备跟练',cards:[],row:-1,progress:0,beat:live?wrap(performance.now()/1000,B)/B:0,light:-1,source:'',count:0});
+const icons={A:'←',W:'↑',D:'→'},words={A:'左',W:'上',D:'右'};
+function keycap(k){
+ const angle={A:-90,W:0,D:90}[k];
+ return '<div class="glyph" data-key="'+k+'" aria-label="'+words[k]+' '+k+'"><svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path transform="rotate('+angle+' 24 24)" stroke="currentColor" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" d="M24 40V8M10 22 24 8 38 22"/></svg><b>'+k+'</b></div>'
+}
+function label(node,s){if(node.textContent!==s)node.textContent=s}
+function render(panel,v,t,level){
+ const q=s=>panel.querySelector(s),mode=v.phase;
+ if(panel.dataset.mode!==mode)panel.dataset.mode=mode;
+ const waiting=live&&mode==='beat'&&v.row<0;
+ const mute=waiting&&v.head==='等待回放原声';
+ const waitingForPicker=waiting&&!live.inputName;
+ const seconds=Math.max(0,Math.floor(t-(live?.follow?.since??t)));
+ const status=waitingForPicker?'选择音源':mute?'暂时无声':waiting?'有声，正在对齐':v.head;
+ label(q('.status'),status);
+ const suffix=(live?.inputName?live.inputName+' · ':'')+(waitingForPicker?'等待共享':mute?'检查音频':waiting?'已听 '+seconds+' 秒':v.source||(!live?'原速回放':'已对齐'));
+ label(q('.caption'),suffix);
+ const hint=!live?'提前一拍看整句，亮绿灯时再按':waitingForPicker?'选回放标签页或整个屏幕，勾选共享音频':mute?'请播放回放，确认已勾选共享音频':
+  mode==='listen'?(v.head==='已对齐'?'已认出前奏，等第一句示范':'先听，最后一拍会显示整句'):
+  mode==='ready'?(v.firstRest?'先看顺序，轮到你时先空一拍':'先看顺序，等绿灯再按'):
+  mode==='play'?(v.light>=0?'现在按 '+v.cards[v.light].key:
+   v.firstRest&&v.position<v.cards[0].slot?'空一拍，等绿灯':
+   v.count<v.cards.length?'圆点表示没听清，跳过这一拍':'跟着绿灯按键'):
+  v.row>=0?'这句没听清，只报拍':seconds>=7?'未对齐，请检查曲目、速度和音源':'正在听伴奏和示范音，暂时只报拍';
+ label(q('.hint'),hint);
+ const arr=q('.arr'),seq=q('.seq'),pulse=!!live&&!v.count;
+ const layout=pulse?'pulse':'keys';
+ if(arr.dataset.layout!==layout){
+  arr.dataset.layout=layout;
+  arr.setAttribute('aria-label',pulse?'节拍':'左 A，上 W，右 D');
+  arr.innerHTML=pulse?'<i class="pulse" aria-hidden="true"></i>':toneKeys.map(keycap).join('')
+ }
+ if(pulse){
+  const power=Math.exp(-v.beat*5.5),dot=arr.firstElementChild;
+  dot.style.setProperty('--size',.79+.52*power);dot.style.setProperty('--alpha',.47+.53*power)
+ }else{
+  const current=v.cards[v.light]?.key;
+  for(const el of arr.children)el.classList.toggle('lit',valid(current)&&el.dataset.key===current)
+ }
+ // A single set of nodes spans both preview and response. Position by
+ // slot, including rests, so repeated keys keep their own separate place.
+ const order=v.cards.map(d=>valid(d.key)?d.key:'·').join('');
+ const stamp=live?(order?v.row+'-'+order:'pulse'):'idle';
+ const pos=slot=>5+90*(slot+4)/20;
+ if(seq.dataset.order!==stamp){
+  seq.dataset.order=stamp;
+  seq.innerHTML=!live?'<span class="text">左 · 上 · 右</span>':[...order].map((k,i)=>'<span style="--pos:'+pos(v.cards[i].slot)+'%" aria-label="'+(words[k]||'未确认')+'" class="'+(valid(k)?'note':'note unknown')+'">'+k+'</span>').join('')
+ }
+ if(order){
+  seq.style.setProperty('--time',pos(v.position)+'%');
+  const next=mode==='ready'?0:v.cards.findIndex(d=>d.slot>v.position);
+  for(let i=0;i<seq.children.length;i++){
+   const item=seq.children[i];
+   item.classList.toggle('current',mode==='play'&&i===v.light);
+   item.classList.toggle('upcoming',i===next);
+   item.classList.toggle('past',mode==='play'&&i!==v.light&&v.position>v.cards[i].slot)
+  }
+ }
+ q('.ruler i').style.setProperty('--p',live?(mode==='beat'?v.beat:order?pos(v.position)/100:v.progress):0);
+ const n=Math.max(0,Math.ceil((Math.log10(level+1e-9)+4.25)*1.8));
+ const m=q('.meter').children;
+ for(let i=0;i<m.length;i++)m[i].classList.toggle('on',level>.00015&&i<n)
+}
+let lastUI=0;
+function draw(force=false){
+ const clock=performance.now();if(!force&&clock-lastUI<14)return;lastUI=clock;
+ const s=live,t=s?.ac?.currentTime||0,v=s?.ac?s.follow.view(t):waitView();
+ const level=s?.ear?.level||0;
+ if(!document.hidden||force||!pop)render(sourcePanel,v,t,level);
+ if(pop&&!pop.closed){const node=pop.document.querySelector('.stage');if(node)render(node,v,t,level)}
+ return v
+}
+function paintLoop(){
+ if(anim){try{anim.win.cancelAnimationFrame(anim.id)}catch{}anim=null}
+ if(!live){draw(true);return}
+ const win=pop&&!pop.closed?pop:window;
+ const cb=()=>{if(live){draw();anim={win,id:win.requestAnimationFrame(cb)}}};
+ anim={win,id:win.requestAnimationFrame(cb)}
+}
+$('float').onclick=async()=>{
+ if(pop&&!pop.closed){pop.close();return}
+ try{
+  const win=await window.documentPictureInPicture.requestWindow({width:405,height:236});
+  pop=win;const doc=win.document;doc.documentElement.lang='zh-CN';doc.title='听拍';
+  const css=doc.createElement('style');css.textContent=document.querySelector('style').textContent;doc.head.append(css);
+  doc.body.className='pip';doc.body.append(doc.importNode(sourcePanel,true));
+  $('float').querySelector('span').textContent='关闭浮窗';
+  win.addEventListener('pagehide',()=>{if(pop===win){pop=null;$('float').querySelector('span').textContent='桌面浮窗';draw(true);paintLoop()}},{once:true});
+  draw(true);paintLoop()
+ }catch{note('当前环境无法置顶。请用桌面 Chrome 或 Edge 独立打开，主页面仍可使用。')}
+};
+const processor=`class Listen extends AudioWorkletProcessor{
+ constructor(){super();this.buffer=new Float32Array(1024);this.used=0;this.at=0}
+ process(inputs,outputs){
+  const c=inputs[0],n=outputs[0][0].length;
+  for(let i=0;i<n;i++){
+   if(!this.used)this.at=currentTime+i/sampleRate;
+   this.buffer[this.used++]=c.length===0?0:c.length===1?c[0][i]:(c[0][i]+c[1][i])*.5;
+   if(this.used===this.buffer.length){
+    const b=this.buffer;this.port.postMessage([this.at,b],[b.buffer]);this.buffer=new Float32Array(1024);this.used=0
+   }
+  }
+  return true
+ }
+}
+registerProcessor('listen',Listen)`;
+async function connect(s){
+ const ac=s.ac;
+ s.source=ac.createMediaStreamSource(new MediaStream(s.stream.getAudioTracks()));
+ let last=-1;
+ function pump(a,t){
+  if(live!==s)return;
+  s.ear.push(a,t);
+  const now=s.ear.end;
+  if(now-last<.015)return;
+  last=now;
+  if(now-s.ear.lastSound<.5)s.heard=true;
+  if(now-s.began>60&&!s.heard){stop('没有收到原声。请重新开始并勾选对应的音频共享选项。');return}
+  if(now-s.began>180){stop('本次跟练已结束，共享已关闭。');return}
+  s.follow.step(now);
+  if(s.follow.silent)s.firstLock=null;
+  if(s.follow.zero!==null&&s.firstLock==null)s.firstLock=Math.max(0,now-s.follow.since);
+  if(!s.lastInfo||now-s.lastInfo>.18){
+   s.lastInfo=now;
+   const pos=s.follow.zero===null?-1:Math.floor((now-s.follow.zero)/(2*HALF));
+   const phase=now-s.ear.lastSound>.52?'暂时无声':pos>=0&&pos<pattern.length?'已对齐 · 第 '+(pos+1)+' 句':s.follow.zero!==null?'已对齐 · 即将开始':'正在对齐';
+   label($('route'),s.inputName+'　'+phase+'　'+(s.firstLock!=null?'首次对齐用时 '+s.firstLock.toFixed(1)+' 秒':s.follow.silent?'请播放回放':'已收到声音'));
+  }
+
+  draw()
+ }
+ if(ac.audioWorklet){
+  const url=URL.createObjectURL(new Blob([processor],{type:'text/javascript'}));
+  try{
+   await ac.audioWorklet.addModule(url);
+   if(live!==s)return;
+   const node=s.node=new AudioWorkletNode(ac,'listen',{outputChannelCount:[1]});
+   node.port.onmessage=e=>pump(e.data[1],e.data[0])
+  }catch{}finally{URL.revokeObjectURL(url)}
+ }
+ if(!s.node){
+  s.node=ac.createScriptProcessor(1024,1,1);
+  s.node.onaudioprocess=e=>pump(e.inputBuffer.getChannelData(0),ac.currentTime-e.inputBuffer.duration)
+ }
+ s.source.connect(s.node);s.node.connect(ac.destination)
+}
+function stop(msg=''){
+ const s=live;live=null;
+ if(s){
+  for(const tr of s.stream?.getTracks()||[]){tr.onended=null;tr.stop()}
+
+  if(s.node?.port){s.node.port.onmessage=null;s.node.port.close()}
+  s.source?.disconnect();s.node?.disconnect();s.ac?.close().catch(()=>{});
+  s.ear?.block.fill(0)
+ }
+ $('startLabel').textContent='开始';$('start').classList.remove('running');load();note(msg);paintLoop()
+}
+// System audio is chosen in the browser picker. Never read screen pixels
+// or train with mixed desktop audio. Keep the audio track only.
+function selectInput(s,stream){
+ s.stream=stream;
+ const video=stream.getVideoTracks()[0],tracks=stream.getAudioTracks();
+ const surface=video?.getSettings?.().displaySurface;
+ if(!['browser','monitor','window'].includes(surface)||tracks.length!==1||tracks[0].readyState!=='live'){
+  stream.getTracks().forEach(tr=>tr.stop());
+  return '没有可用音轨。请选「整个屏幕」并勾选系统音频，或选视频标签页并共享音频。'
+ }
+ s.system=surface!=='browser';
+ s.inputName=surface==='window'?'窗口音频':s.system?'系统声音':'标签页';
+ {
+  stream.getVideoTracks().forEach(tr=>{tr.onended=null;tr.stop()});
+  if(tracks[0].readyState!=='live')return '当前环境不支持单独保留音轨，请改选回放标签页。'
+ }
+ for(const tr of stream.getTracks())if(tr.readyState==='live')tr.onended=()=>{if(live===s)stop('共享已结束。')};
+ return ''
+}
+async function start(){
+ if(live){stop();return}
+ if(!navigator.mediaDevices?.getDisplayMedia||!window.AudioContext){note('请用桌面 Chrome 或 Edge 打开，选择回放标签页或整个屏幕并共享音频。');return}
+ const s={};
+ live=s;lock();note();$('startLabel').textContent='停止';$('start').classList.add('running');
+ try{
+  s.ac=new AudioContext({latencyHint:'interactive'});s.ear=new Ear(s.ac.sampleRate);
+  s.follow=new Follow(s.ear,builtIn);s.ac.resume().catch(()=>{});
+  const sharing=navigator.mediaDevices.getDisplayMedia({video:{frameRate:{ideal:1},displaySurface:'monitor'},audio:{suppressLocalAudioPlayback:false,echoCancellation:false,noiseSuppression:false,autoGainControl:false},selfBrowserSurface:'exclude',systemAudio:'include',monitorTypeSurfaces:'include',surfaceSwitching:'exclude',preferCurrentTab:false});
+  paintLoop();draw(true);
+  const stream=await sharing;
+  if(s!==live){stream.getTracks().forEach(t=>t.stop());return}
+  const issue=selectInput(s,stream);
+  if(issue){stop(issue);return}
+  await s.ac.resume();if(live!==s)return;
+  s.began=s.ac.currentTime;
+  await connect(s);if(s===live)draw(true)
+ }catch(e){if(live===s)stop(s.stream?'未能启动分析，请确认回放正在播放原声。':'未开始共享。点「开始」选择声音来源即可。')}
+}
+$('start').onclick=start;
+window.addEventListener('pagehide',()=>{stop();if(pop&&!pop.closed)pop.close()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)draw(true)});
+const drafts=new Map(),meta=page=>parts[page-1],songName=p=>meta(p).part.replace(/^\d+\s*/,'');
+let selected=1,busy=false,capture=null;
+const storageKey='tingpai.drafts.1';
+function loadSaved(){
+ try{
+  const saved=JSON.parse(localStorage.getItem(storageKey)||'[]');
+  for(const doc of saved){const v=validateDraft(doc);drafts.set(v.page,v)}
+ }catch{note('本地草稿未能完整载入，可重新导入 JSON。')}
+}
+function saveDrafts(){
+ try{localStorage.setItem(storageKey,JSON.stringify([...drafts.values()]))}
+ catch{note('本地存储已满或不允许保存。关闭页面前请导出曲库。')}
+}
+function options(){
+ $('song').replaceChildren(...parts.map(p=>new Option('P'+p.page+'　'+songName(p.page)+'　· '+(p.page===1?'原版':drafts.has(p.page)?'待复核':'待提取'),String(p.page))));
+ $('song').value=String(selected);
+ $('counter').textContent='原版 1 首　草稿 '+[...drafts.keys()].filter(p=>p>1).length+' / '+(parts.length-1);
+}
+function lock(){
+ const locked=!!live||busy||!!capture;
+ for(const id of ['song','media','pack','export','forget'])$(id).disabled=locked;
+ $('capture').disabled=busy||!!live;
+ $('start').disabled=busy||!!capture||(selected!==1&&!drafts.has(selected));
+ $('export').disabled=locked||drafts.size===0;
+ $('forget').disabled=locked||!drafts.has(selected);
+}
+function setSong(page){
+ selected=page;options();
+ const item=meta(selected),d=drafts.get(page),orig=page===1;
+ const active=orig?original:d;
+ if(active)useTrack(active);
+ $('case').textContent=orig?'P1 · v13 原版':d?'P'+page+' · 本地草稿，尚未验证':'P'+page+' · 等待原声';
+ $('trackName').textContent=songName(page);
+ $('tempo').textContent=active?active.bpm:'—';
+ $('ref').href=item.url;$('ref').textContent='打开 P'+page+' 原回放';
+ $('oldResults').hidden=!orig;
+ $('analysis').hidden=!d;
+ $('analysis').textContent=d?('候选谱面 · '+d.bpm+' BPM · '+d.pattern.length+' 句 · '+d.pattern.flat().length+' 个落点。以下是每句的时间格，四格为一拍，请对照回放检查。\n'+d.pattern.map((r,i)=>(i+1)+'　'+r.join(' · ')).join('\n')):'';
+ const route=orig?'用原版参数跟练。':d?'本地草稿仅供试练，速度和分句仍需复核。':'先导入本集原声或点「听取本集」，播放完整回放。';
+ $('route').textContent=route+(active?'点「开始」共享 P'+page+' 标签页音频，再从头原速播放。':'');
+ $('stageBox').hidden=!active;
+ $('empty').hidden=!!active;
+ $('float').disabled=!active;
+ if(!active&&pop&&!pop.closed)pop.close();
+ lock();draw(true)
+}
+function logLine(s){$('log').textContent=(s+'\n'+$('log').textContent).slice(0,1400)}
+function analyze(x,page){
+ return new Promise((resolve,reject)=>{
+  const code=document.getElementById('dsp').textContent;
+  const u=URL.createObjectURL(new Blob([code,'\nonmessage=e=>{try{postMessage({value:makeDraft(e.data.x,e.data.page,builtIn.templates)})}catch(err){postMessage({error:err.message})}}'],{type:'text/javascript'}));
+  const worker=new Worker(u);URL.revokeObjectURL(u);
+  const kill=()=>{clearTimeout(timer);worker.terminate()};
+  const timer=setTimeout(()=>{kill();reject(Error('分析超时'))},90000);
+  worker.onmessage=e=>{kill();if(e.data.error)reject(Error(e.data.error));else resolve(e.data.value)};
+  worker.onerror=()=>{kill();reject(Error('无法启动本地分析，请使用桌面 Chrome 或 Edge'))};
+  worker.postMessage({x,page},[x.buffer])
+ })
+}
+async function consume(x,page){
+ if(Math.abs(x.length/12000-meta(page).duration)>10)throw Error('音频长度与 P'+page+' 不匹配，请检查分集或完整性');
+ logLine('正在分析 P'+page+' · '+songName(page));
+ const d=validateDraft(await analyze(x,page));
+ drafts.set(page,d);saveDrafts();
+ logLine('P'+page+' · '+d.bpm+' BPM · '+d.pattern.length+' 句 · '+d.pattern.flat().length+' 个候选落点，待核对。');
+ return d
+}
+async function importMedia(list){
+ if(!list.length||live||busy||capture)return;
+ busy=true;lock();let last=selected;
+ try{
+  const seen=new Set();
+  for(const file of list){
+   try{
+    const m=file.name.match(/^P0?([1-8])(?=[\s._-]|$)/i);
+    const page=m?Number(m[1]):list.length===1?selected:0;
+    if(!page||seen.has(page))throw Error('多文件请分别命名为 P1 到 P8，避免重名。');
+    seen.add(page);
+    if(file.size>256*1024*1024)throw Error('请改用小于 256 MB 的单集音频。');
+    const ac=new OfflineAudioContext(1,1,12000);
+    const buf=await ac.decodeAudioData(await file.arrayBuffer());
+    const x=new Float32Array(buf.length);
+    for(let ch=0;ch<buf.numberOfChannels;ch++){
+     const data=buf.getChannelData(ch);for(let i=0;i<x.length;i++)x[i]+=data[i]/buf.numberOfChannels;
+    }
+    await consume(x,page);last=page;
+   }catch(e){logLine(file.name+' · '+e.message)}
+  }
+ }finally{busy=false;setSong(last)}
+}
+async function endCapture(keep){
+ const s=capture;if(!s)return;
+ capture=null;clearInterval(s.tick);
+ for(const t of s.stream?.getTracks()||[]){t.onended=null;t.stop()}
+ if(s.node){s.node.onaudioprocess=null;s.node.disconnect()}
+ s.source?.disconnect();s.ac?.close().catch(()=>{});
+ $('capture').textContent='听取本集';$('cancel').hidden=true;
+ if(!keep||!s.length){s.pcm?.fill(0);lock();return}
+ busy=true;lock();
+ try{
+  const ratio=s.rate/12000,x=new Float32Array(Math.floor(s.length/ratio));
+  for(let i=0;i<x.length;i++){
+   const a=Math.round(i*ratio),b=Math.round((i+1)*ratio);
+   for(let j=a;j<b;j++)x[i]+=s.pcm[j]/(b-a)
+  }
+  s.pcm.fill(0);await consume(x,s.page)
+ }catch(e){logLine(e.message)}
+ finally{busy=false;setSong(s.page)}
+}
+async function listenPart(){
+ if(capture)return endCapture(true);
+ if(live||busy)return;
+ const s=capture={page:selected,length:0};lock();
+ try{
+  s.ac=new AudioContext();s.ac.resume().catch(()=>{});
+  const stream=await navigator.mediaDevices.getDisplayMedia({video:{displaySurface:'browser'},audio:{suppressLocalAudioPlayback:false},systemAudio:'exclude',selfBrowserSurface:'exclude'});
+  if(capture!==s){stream.getTracks().forEach(t=>t.stop());return}
+  s.stream=stream;
+  const v=stream.getVideoTracks()[0],a=stream.getAudioTracks()[0];
+  if(v?.getSettings().displaySurface!=='browser'||!a)throw Error('请选回放标签页并勾选标签页音频');
+  v.stop();if(a.readyState!=='live')throw Error('当前浏览器不能独立保留标签页音频');
+  a.onended=()=>{if(capture===s)endCapture(true)};
+  await s.ac.resume();if(s!==capture)return;
+  s.rate=s.ac.sampleRate;
+  const limit=meta(s.page).duration+8;
+  s.pcm=new Float32Array(Math.ceil(s.rate*limit));
+  s.source=s.ac.createMediaStreamSource(new MediaStream([a]));
+  s.node=s.ac.createScriptProcessor(4096,1,1);
+  s.node.onaudioprocess=e=>{
+   if(s!==capture)return;
+   const data=e.inputBuffer.getChannelData(0).subarray(0,s.pcm.length-s.length);
+   s.pcm.set(data,s.length);s.length+=data.length;
+   if(s.length>=s.pcm.length)endCapture(true);
+  };
+  s.source.connect(s.node);s.node.connect(s.ac.destination);
+  $('cancel').hidden=false;$('capture').textContent='结束并提取';
+  logLine('正在听取 P'+s.page+'，请立即从头原速播放，结束时点「结束并提取」。');
+  s.tick=setInterval(()=>{$('capture').textContent='结束并提取 · '+Math.round(s.length/s.rate)+' 秒'},500);
+ }catch(e){if(capture===s){await endCapture(false);logLine('未能听取本集 · '+e.message)}}
+}
+$('capture').onclick=listenPart;$('cancel').onclick=()=>endCapture(false);
+$('song').onchange=()=>{if(!live&&!busy&&!capture)setSong(Number($('song').value))};
+$('media').onchange=()=>{const files=Array.from($('media').files);$('media').value='';importMedia(files)};
+$('export').onclick=()=>{
+ const blob=new Blob([JSON.stringify({version:1,bvid:source.bvid,tracks:[...drafts.values()]})],{type:'application/json'});
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='TingPai-drafts.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)
+};
+$('forget').onclick=()=>{
+ if(!confirm('移除当前分集的本地草稿？'))return;
+ drafts.delete(selected);saveDrafts();setSong(selected)
+};
+$('pack').onchange=async()=>{
+ const file=$('pack').files[0];$('pack').value='';
+ if(!file||live||capture||busy)return;
+ busy=true;lock();
+ try{
+  if(file.size>2000000)throw Error('曲库文件过大');
+  const pack=JSON.parse(await file.text());
+  if(pack.version!==1||pack.bvid!==source.bvid||!Array.isArray(pack.tracks)||!pack.tracks.length||pack.tracks.length>8)throw Error('文件与本合集不匹配');
+  const good=pack.tracks.map(validateDraft);
+  if(new Set(good.map(d=>d.page)).size!==good.length)throw Error('曲库含重复分集');
+  for(const d of good)drafts.set(d.page,d);
+  saveDrafts();selected=good[0].page;logLine('已载入 '+good.length+' 份本地曲目草稿。')
+ }catch(e){logLine(e.message)}
+ finally{busy=false;setSong(selected)}
+};
+window.addEventListener('pagehide',()=>endCapture(false));
+loadSaved();setSong(1);
+load();draw(true);
+
+</script>
+</body>
+</html>
