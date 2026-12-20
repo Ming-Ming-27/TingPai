@@ -1,0 +1,20 @@
+name: Check replay catalog
+on:
+  push:
+    branches: ['feature/replay-catalog']
+    paths: ['scripts/catalog.mjs', '.github/workflows/replay-catalog.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Check original replay preset
+        run: node tests/check-v13.mjs
+      - name: Check the public reference part list
+        run: node scripts/catalog.mjs --public
